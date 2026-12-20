@@ -1,0 +1,198 @@
+# MChub v6.0 开发交付说明
+
+> 日期：2026-12-20 ｜ 依据：《MChub 开发需求文档 v5.0》P0 全量 ｜ 契约：`docs/v6-build-contract.md`
+
+## 1. 本次交付了什么
+
+按 v5.0 开发文档把 MChub 从「Phase 1 本地闭环」推进到 **v6.0**：界面重做（蓝白亮色主题、无边框自定义顶栏、侧栏按文档重排）、启动页小组件画布、下载中心（原版/光影/整合包/MOD·数据包）、版本管理与注入器、游戏频道·好友（QQ 风格）、联机房间、设置 13 分类（仿 Win10 设置）、关于页、标语系统、隐藏分、Support、版本隔离、下载限速、内存调节、四国语言（中/英 UK/英 US/俄/法）。
+
+### 交付物位置
+
+| 内容 | 路径 |
+|---|---|
+| 桌面启动器 exe（单文件自包含，124 MB） | `G:\MChub\mchub\MChubWeb.exe`（桌面快捷方式「MChub Web」已指向此处；构建产物同步在 `G:\mchub\dist\MChubWeb\`） |
+| 公网地址（后端 + Web 前端） | http://189.24.77.6:8099/ （服务器 `/opt/mchub`，systemd `mchub-api.service`，已更新） |
+| 启动器运行目录（根） | `G:\MChub\`（= 仓库目录 `G:\mchub`，Windows 不区分大小写） |
+| ├ 启动器程序文件 | `G:\MChub\mchub\` |
+| ├ MChub 个人数据与设置 | `G:\MChub\MD3\`（首次运行时自动创建，作为壳的数据根；当前壳配置在 `%LOCALAPPDATA%\MChubDesktop\config.json`，Java 复用旧 `G:\MChubData\java\microsoft-21`，日志在 `G:\MChub\minecraft\logs` 与 `versions\<id>\logs`） |
+| └ 游戏文件（versions/libraries/assets/saves/mods…） | `G:\MChub\minecraft\`（当前已装 1.20.6） |
+| 后端源码 | `G:\mchub\backend\MChub.Server\` |
+| 前端源码（完全重写） | `G:\mchub\backend\MChub.Server\wwwroot\`（index.html + style.css + js/ 13 个 + js/lang/ 12 个） |
+| 桌面壳源码 | `G:\mchub\src\MChub.Desktop\`（LocalBridge.cs 62 KB、MainForm.cs 15 KB、ModpackImporter.cs 17 KB 等） |
+| 核心库 | `G:\mchub\src\MChub.Core\`（DownloadEngine 限速、JavaLocator/Downloader、NeoForgeInstaller 等） |
+| 开发契约 | `G:\mchub\docs\v6-build-contract.md` |
+
+> 说明：旧数据 `G:\mc\.minecraft`、`G:\MChubData` 按决定**未迁移、未删除**，只作为 Java 扫描等后备；新下载一律进 `G:\MChub\minecraft`。
+
+## 2. 怎么用
+
+1. 双击桌面「MChub Web」→ 打开 v6.0 启动页（默认连公网 `http://189.24.77.6:8099/`）。
+2. 启动页：看标语、拖动/添加/缩放小组件（时钟/日期真实运行；社区新闻/收藏夹/整合包占位）、左下 MC 账号（离线，可改用户名）、版本区选择 `1.20.6` → 点「启动游戏」。
+3. 下载：原版游戏（官方清单优先、BMCLAPI 镜像兜底；分类：全部/正式版/测试版/愚人节版/旧版；安装进度+速度/剩余时间+取消）→ 安装后进度 100% 写入 `G:\MChub\minecraft`。
+4. 版本管理：已安装版本 + Fabric/Forge/NeoForge 注入器 + 打开目录 + 设为启动版本。
+5. 设置：账号（头像上传、改邮箱/密码、退出、记住账号/多账号切换、6 套背景）、Java 管理、组件管理、好友管理（备注/标签/批量删除）、社区新闻偏好、查看隐藏分、主题颜色（12 套预设，默认蓝白；蓝白/青/青紫/蓝紫 4 套免费，其余 Support 专用，兑换码 `mchub-md3-support` 解锁全部）、语言（5 项）、版本隔离、下载限速、内存占用（0.1~100，KB/MB/GB 校验）、标语管理（投稿 1~20 字，限流 1 秒 3 次/每日 15 次/96 分钟冷却）、关于。
+6. 游戏频道：好友（搜索/添加/待处理请求/接受/忽略、备注与标签 免打扰·正常·特别关注、批量删除、3 秒轮询、私聊气泡）；邮箱/贴吧/交友广场为「即将上线」占位页。
+7. 联机房间：创建（模式/暗号/游戏地址/最大人数/仅正版）、大厅、我的房间、成员、30 秒心跳、离开/关闭、复制地址。
+
+## 3. 本轮主要变更
+
+### 前端（完全重写，`backend\MChub.Server\wwwroot\`）
+- 结构：`index.html`（49 行）+ `style.css`（99 KB）+ `js/` 13 个（core.js / i18n.js / start.js / vanilla.js / versions.js / store.js / channel.js / rooms.js / settings.js / about.js / chrome.js / widgets.js / app.js）+ `js/lang/` 12 个语言包（zh-CN、en-GB、en-US、ru、fr）。
+- 路由：#/start、#/download/{vanilla|versions|shaders|modpacks|mods}、#/rooms、#/channel/{mail|forum|friends|plaza}、#/settings/{account|java|widgets|friends|news|score|theme|language|isolation|download|memory|terms|about}、#/about。
+- i18n：5 套语言即时切换、localStorage 持久化并同步服务端；en-US 与 en-GB 共享大部分。
+- 桌面桥：`window.chrome.webview` 收发按契约 B 节；浏览器模式下降级提示「请在桌面客户端中使用」/「当前浏览器预览不可用」。
+- 无壳浏览器下全 25 条路由渲染通过，`console.error` / 未捕获异常为空。
+
+### 后端（`backend\MChub.Server\`）
+- 新增 5 个端点文件：`MeEndpoints.cs`（/api/me、头像、密码、邮箱、settings GET/PUT）、`SupportEndpoints.cs`（/api/support/redeem）、`HiddenScoreEndpoints.cs`（/api/hidden-score）、`TermEndpoints.cs`（/api/terms/random、/api/terms/submissions）、`ModrinthEndpoints.cs`（/api/modrinth/search、/api/modrinth/project/{id}/versions）。
+- 新增 `Services/LunarCalendar.cs`（1900–2100 农历 + 节日/节气/优先级）、`ChinaTime.cs`、`SupportConfig.cs`、`ClientIp.cs`、`Data/TermSeeder.cs`（19 条官方标语种子）、`Data/SchemaMigrator.cs`（SQLite / PostgreSQL 幂等迁移）。
+- 好友扩展：`GET /api/friends` 增加 remark/tag、`PUT /api/friends/{id}/tag`、`POST /api/friends/bulk-delete`。
+- 认证/注册/登录/refresh/联机房间/私聊等原有 API 全部兼容保留；`User` 增 `IsSupport/AvatarUrl/SettingsJson/RegisterIp`；新增 `HiddenScore`、`Term`、`TermSubmission`、`FriendSetting` 表。
+- 旧库 `mchub.db` 已实测迁移（旧用户保留）。
+
+### 桌面壳（`src\MChub.Desktop\` + Core）
+- `ServerConfig.cs`：`RootDir=G:\MChub`、`DataRoot=G:\MChub\MD3`、`MinecraftDir=G:\MChub\minecraft`、`VersionIsolation=isolated`，启动时自动建 `root\{mchub,MD3,minecraft}`；旧 config 兼容。
+- `MainForm.cs`：无边框窗口（`FormBorderStyle.None`、WM_NCHITTEST 八方向缩放、自绘顶栏 36px；去掉 WinForms 菜单栏/状态栏；保留 F5/F12、窗口 bounds）；修复标题重复（页面标题已以 MChub 开头时不再加前缀）。
+- `LocalBridge.cs` 重写（62 KB）：保留旧桥命令并新增 `window`、`set-config`、`open-dir`、`ensure-dir`、`download-file`、`java-set`、`pick-java`、`java-download`、`list-versions`、`install-loader`、`import-modpack`、`import-version-zip`、`export-version-zip`；`status` 返回 `rootDir/mchubDir/dataRoot/minecraftDir/isolation/totalMemoryMb/launcherMemoryMb/gameMemoryMb/javaPath/javaMajor/…`。
+- 新增 `SyncProgress.cs`、`SystemMemoryInfo.cs`、`ModpackImporter.cs`（.mrpack）、`VersionArchive.cs`（版本 ZIP 导入导出）。
+- Core：`DownloadEngine` 新增可选限速（`BandwidthLimiter` 令牌桶）、`JavaDownloader.EnsureAsync(force)`、`JavaLocator` 扫描 `PATH/Known/J:\MChub\MD3\java` 等、`McPaths.DefaultDataRoot=G:\MChub\MD3`、新增 `NeoForgeInstaller.cs`。
+
+## 4. 验收与测试证据（已实测）
+
+| 项目 | 结果 |
+|---|---|
+| 后端构建 | 0 警告 0 错误 |
+| 桌面壳构建 | 0 错误 1 警告（MSB3277：WebView2.Wpf 的 WindowsBase 版本统一，既有） |
+| 后端 API 自动化测试（本地 5091） | **103 PASS / 0 FAIL**（脚本 `_setup\test-v6-api.ps1`） |
+| 前端浏览器全路由巡检（25 条，含 13 设置分类） | 无异常、无 console.error；900×600 无横向溢出 |
+| 桌面壳内「下载 1.20.6」 | 成功：3922 文件、约 3 分钟，写入 `G:\MChub\minecraft`；进度条/速度/阶段正常 |
+| 桌面壳内「启动 1.20.6」 | 成功：java 进程 + 「Minecraft 1.20.6」窗口，日志显示 `Setting user: Player`、LWJGL 3.3.3+5，游戏进到主菜单（隔离目录 `versions\1.20.6` 生效） |
+| 桌面壳内「停止游戏」 | 成功：状态「游戏已停止」，java 进程退出 |
+| 桌面壳内登录（公网 deploy1） | 成功：头像/状态栏/Lv.1，toast「欢迎回来，deploy1」 |
+| 公网后端部署（189.24.77.6:8099） | 已更新：服务 active、/api/health 200、标语/Modrinth 接口正常、DB 已迁移 |
+| 公网冒烟（临时账号，已清理） | 注册/登录/me/settings 默认/festival/隐藏分 150/redeem Support/主题+签名 200 全通过 |
+
+> 测试截图在 `G:\mchub\_setup\`：`v6-start.png`、`v6-vanilla.png`、`v6-settings-theme.png`、`v6-shell-start.png`、`v6-shell-public.png`、`v6-game-win.png` 等。
+
+## 5. 已知限制 / 未完成
+
+- 社区新闻、收藏夹、整合包导入导出小组件在启动页为占位卡（添加/拖动/缩放/删除/置顶可用）。
+- 邮箱/贴吧/交友广场为「即将上线」占位页（本轮按要求先做 UI，好友页已完整）。
+- CurseForge 仅占位（无 API key，不发请求）；MOD/数据包筛选里 CF 选项显示占位说明。
+- 正版微软验证登录、外置登录为入口占位（提示即将上线）；离线登录真实可用。
+- 整合包导入仅支持 Modrinth `.mrpack`；版本 ZIP 导入/导出已实现但未做逐个手工实测。
+- `install-loader` 里 NeoForge 走安装器流程已实现，但服务器网络源此前不通；Fabric/Forge 已在旧环境实测过；本轮仅对 1.20.6 原版做了端到端实测。
+- 游戏日志文件在 `G:\MChub\minecraft\versions\<id>\logs\latest.log`（MChub 自己的 `logs\mchub-*.log` 为 0 字节，日志主要看 latest.log 与壳内日志面板）。
+- 公网目前仍是 HTTP 内测（无域名/证书）；后端 `appsettings.json` 的 `Urls` 为 5080，但 systemd 用 `--urls http://0.0.0.0:8099` 覆盖，实际监听 8099。
+- 本轮在公网库留下过一次临时测试账号 `v6smoke090516` 已删除；本地测试库里的测试账号保留（`ci_*`、`cj_*`、`ui_*`、`v6t*` 等），如需可清。
+- 运行目录 `G:\MChub` 与仓库目录 `G:\mchub` 是同一个文件夹（Windows 大小写不敏感），`mchub/minecraft/MD3` 建在仓库根下；`dist\` 里仍保留一份 exe 构建产物。
+
+## 6. 与需求的对照（R1–R16）
+
+| 需求 | 状态 |
+|---|---|
+| R1 主界面与启动页（小组件画布、版本区、账号区、启动按钮） | 已做（画布时钟/日期真实，其余占位） |
+| R2 账号与登录（离线/正版预留/外置预留、多账号、记住账号） | 已做（离线真实，正版/外置占位） |
+| R3 下载中心（原版/光影/整合包/MOD·数据包、分类、进度动效、限速） | 已做（原版真实下载；光影/整合包/MOD 走 Modrinth+本地桥；CF 占位） |
+| R4 收藏夹与整合包导入导出 | 部分：ZIP 导入导出已实现；收藏夹小组件占位 |
+| R5 版本管理、版本隔离、注入器 | 已做（隔离 isolated/shared；注入器桥接 Fabric/Forge/NeoForge） |
+| R6 内存占用显示与调节 | 已做（系统/启动器/游戏占用、单位校验、越界提示） |
+| R7 标语（加载标语）系统 | 已做（节日农历+日常随机、投稿限流、开关） |
+| R8 设置（玩家版，仿 Win10 设置） | 已做 13 分类 |
+| R9 好友、频道与社交（好友页 + 4 个模块占位） | 部分：好友完整；邮箱/贴吧/交友广场占位 |
+| R10 隐藏分机制 | 已做（规则读取、每日恢复、上限扣减、E~A 等级） |
+| R11 Support 支持者体系 | 已做（兑换码/账号标记、主题与签名权限、隐藏分可见） |
+| R12 管理后台 | 未做（本轮 P0 不含；待下阶段） |
+| R13 关于 MChub 与 MD3 团队 | 已做（含招人彩蛋） |
+| R14 插件与小组件体系 | 部分：小组件管理已做；插件系统未做 |
+| R15 语言与喵语彩蛋 | 部分：5 语言已做；喵语彩蛋未做 |
+| R16 启动目录约定 | 已做（G:\MChub\{mchub,MD3,minecraft} 自动创建） |
+
+## 7. 后续建议（下一轮）
+
+1. 补正版微软验证登录（设备代码流已在旧版 Core 有实现，接入桥接/前端）。
+2. 插件体系（按手写 12.jpg 的「插件相关原则」）与管理后台（R12）。
+3. 邮件/贴吧/交友广场（需数据模型）、邮件通知。
+4. 服务端 HTTPS + 域名、换更稳定服务器。
+5. 补 NeoForge 源可用性、补 CurseForge key 后真实接入。
+6. 整合包导入导出与版本 ZIP 的手工回归。
+
+## 6. v6.1 更新（2026-12-20 下午）：蓝白主题 + 新图标 + 配色开放
+
+- **图标**：按用户上传的原图（`docs/logo原图.jpg`）严格制作——透明底浅蓝字原样用于 exe/窗口/任务栏/快捷方式（`Resources\mchub.ico`）与 favicon（16/32/192）；顶栏小 logo 用同一张图的形状做蒙版染成蓝色渐变（原图浅蓝在白底不可读）。
+- **蓝白亮色主题**：全站 `style.css` 由深色改为蓝白（白/浅蓝底 + 蓝色主色 `#2563eb` / `#60a5fa`），设置页、下载页、联机、频道、弹窗、帮助条等全部跟随；窗口背景/5 套背景图同步转浅色。
+- **配色开放**：预设由 11 套增至 12 套（新增「蓝白」，作为默认）；免费 4 套 = 蓝白 / 青 / 青紫 / 蓝紫；其余 8 套仍需 Support（兑换码 `mchub-md3-support` 解锁全部）。后端 `MeEndpoints` 同步放宽校验（免费配色可保存，其他 403），匿名/非 Support 的生效主题回退为蓝白。
+- **默认与迁移**：新用户默认蓝白；旧用户（本地 + 服务端）一次性迁移：本地 `localStorage` 旗标 `mchub.theme.v2` 把 `cyan` 改为 `bluewhite`；服务端 `SchemaMigrator` 新增 `AppMeta` 表与 `ThemeV2Done` 标记，迁移时把已存设置中非蓝白的 `themeColor` 置为 `bluewhite`。
+- **部署**：后端重新发布到 `189.24.77.6:8099`（含新前端与迁移，已重启验证：首页/健康 200，主题接口 403/200 规则正确，迁移日志 0 位用户需切换）；桌面 exe 无需重发（加载公网前端），重启后已显示蓝白主题与新 logo。
+- 文案：四国语言补 `theme.bluewhite`、更新主题说明与 Support 提示（免费 4 套）；`theme.cyan` 去掉「（默认）」。
+
+## 7. v6.2 更新（2026-12-20 晚）：启动页严格按手绘草图布局
+
+依据用户手绘 `界面ui 1.jpg`（「启动游戏的页面是否可以这样做」），启动页与外壳按草图重排：
+
+- **顶栏**：只保留 logo + `MChub` + 版本号；去掉面包屑「MChub > 页面」；桌面壳保留窗口控制按钮。
+- **侧栏**：导航保持「启动 / 下载（原版游戏、版本管理、光影包、整合包、MOD·数据包）/ 联机房间 / 游戏频道（邮箱、贴吧、好友、交友广场）」；**底部改为「登录/注册」+「设置」**（「关于」移入设置分类列表，侧栏不再单列）。
+- **启动页主区 = 小组件画布**：整块主区域就是可编辑画布（虚线边框 + 网格），组件可添加/拖动/缩放/置顶/删除（添加与删除入口在 设置 → 组件管理，草图上无「添加组件」按钮）。
+- **画布右下角（画布内）**：当前版本行 = 版本图标 + `minecraft <版本号>` + 下拉箭头（点开已装版本列表；无版本显示「暂无可用版本」）；下面是「版本管理 ≡」按钮（进入版本管理页）。
+- **底部一行（画布外）**：左侧 = 头像（Steve 像素脸，之后可换皮肤头像）+ 账号 ID（按草图默认 `Player`）+ 下拉箭头 + 账号类型标签（离线 / 正版 / 外置登录）；点账号弹出：修改离线用户名、正版登录（即将上线）、外置登录（即将上线）。右侧 = ▷ 启动游戏 大按钮；无可用版本时按钮变为「下载游戏」，点击跳到原版游戏页。
+- **标语**：草图上无标语栏，改为启动加载界面（boot splash）显示一条标语（带 logo，约 0.9 秒后淡出）；设置里「关闭标语」仍会生效（启动页不再显示标语条）。
+- **状态栏**：启动页隐藏（与草图一致），其他页面保留。
+- **账号标签**：离线 = 离线；正版 = 正版；外置登录 = 外置登录（i18n 四语已补 `start.officialTag` / `start.authlibTag`）。
+- **改动文件**：`wwwroot/js/start.js`（重写）、`wwwroot/js/chrome.js`（顶栏去面包屑、侧栏底部登录/注册+设置、`body[data-route]`）、`wwwroot/js/app.js`（boot splash 标语）、`wwwroot/index.html`（boot-splash、默认 bluewhite、浅色 color-scheme）、`wwwroot/style.css`（末尾追加启动页草图布局样式）、`wwwroot/js/i18n.js`、`wwwroot/js/lang/*-a/b/c.js`、`wwwroot/js/core.js`（版本 v6.2）。
+- **部署**：wwwroot 打包上传到 `189.24.77.6:8099`（`/opt/mchub/wwwroot`，31 文件），公网页面已是 v6.2 新布局；桌面 exe 无需重发（加载公网前端），重启后启动页显示已装 `minecraft 1.20.6` 与「启动游戏」。本地预览用 5080 已停止。
+
+## 8. 收藏夹 + 整合包导入导出历史（2026-12-20）
+
+按用户要求（收藏夹可收藏本地模组与联网下载的模组、去掉好友；整合包组件留下导入导出历史并可复制 ZIP）：
+
+- **收藏夹（免费、无需 Support）**：
+  - 可收藏对象：版本（原版游戏详情、版本管理侧栏的 ★）、在线模组/光影/数据包/整合包（MOD·数据包、光影包、整合包页面卡片上的 ★）、本地模组（MOD 页面底部「本地模组」列表中的 ★，或「选择本地文件…」把本地文件复制到 `G:\MChub\MD3\favorites\mods\`）。
+  - 原本「收藏好友」的占位需求已按要求去除。
+  - 存储：本机 `localStorage["mchub.favorites.v1"]`（items/folders/updatedAt）；登录后自动与 `GET/PUT /api/me/favorites` 同步（整份 JSON Last-Write-Wins，后端 `UserFavorites` 表，2MB 上限，未登录 401）。
+  - 启动页「收藏」小组件：显示已收藏数量与列表，支持「添加本地模组」；点击版本 → 设为启动版本；点击在线模组 → 跳到对应页面；本地模组 → 打开所在位置；可逐项移除。
+- **整合包导入导出历史**：
+  - 在整合包页面导入版本 ZIP、导出当前版本 ZIP、安装 Modrinth 整合包成功后自动记一条历史（`kind=import/export/modpack`、版本名、ZIP 路径、版本目录、时间），存 `localStorage["mchub.packhistory.v1"]`（最多 80 条）。
+  - 启动页「整合包」小组件 + 整合包页面「导入导出历史」卡片：显示每条记录；**复制 ZIP**（桌面壳弹出文件夹选择后复制，生成不重名文件）、打开位置、复制路径、删除、清空。
+- **后端新增**：`Endpoints/FavoritesEndpoints.cs`（GET/PUT `/api/me/favorites`，需登录）；`UserFavorites` 实体与表（SQLite/PostgreSQL 由 `SchemaMigrator` 自动建表）。
+- **桌面壳新增桥接命令**：`pick-local-mod`、`install-local-mod`、`list-local-files`、`copy-file`、`copy-text`、`reveal-file`、`upload-begin`/`upload-chunk`/`upload-end`/`upload-cancel`；`version-imported` 增加 `versionDir`/`zipPath`，`version-exported` 增加 `versionDir`。桌面壳已重新发布：`G:\mchub\mchub\MChubWeb.exe`（124,598,729 字节，2026-12-20 14:15）。
+- **前端改动文件**：新增 `wwwroot/js/favorites.js`；修改 `core.js`（import/export/modpack 事件回填历史）、`widgets.js`（收藏/整合包组件接真实数据）、`store.js`（星标、本地模组列表、历史卡片）、`vanilla.js`/`versions.js`（版本星标）、`index.html`（引入 favorites.js）、`style.css`、四语词典（新增 fav.*/store.fav 等 40 键，更新收藏/整合包组件描述）。
+- **部署**：后端与 wwwroot 已重新发布并部署到 `189.24.77.6:8099`（`/opt/mchub`，服务 `mchub-api` 已重启并验证：健康 200、`/api/me/favorites` 未登录 401、`/js/favorites.js` 200）。桌面壳已更新为含新桥接命令的版本。
+- **验证**：本地 5080 + 桌面壳 + 公网 8099 均实测通过：收藏同步（PUT/GET 往返）、版本星标、Modrinth 模组星标、本地模组列表与星标、收藏小组件、整合包历史小组件与「复制 ZIP」按钮渲染。
+- 测试账号（可自行删除/忽略）：本地 `favtest@test.com`、公网 `favpub@test.com`（密码 `Passw0rd!`）。
+
+## 9. 历代版本归档（2026-12-20）
+
+- 桌面归档文件夹：`D:\Users\LHJ20\Desktop\MChub 历代版本`
+  - 每个版本一个 exe：`MChubWeb v6.2.exe` 等；同名同内容跳过，同名不同内容追加时间戳。
+  - `versions.json`：记录当前安装版本、hash 与全部归档记录；`README.txt`：使用说明。
+- 归档脚本：`G:\mchub\_setup\publish-release.ps1`
+  - `publish-release.ps1`（不带参数）：只检查并补齐当前已安装 exe 的归档。
+  - `publish-release.ps1 -Publish`：停掉运行中的壳 → 先归档旧版本 → `dotnet publish` 桌面壳 → 复制到 `G:\mchub\mchub\MChubWeb.exe` → 新版本归档 → 更新 `versions.json` → 重新打开壳。
+  - 新版本号取自前端 `wwwroot/js/core.js` 里的 `APP_VERSION`（当前 v6.2）。
+- 从 v6.2 开始归档；更早的版本 exe 已被覆盖，未留存。
+
+## 10. v6.3 更新（2026-12-20 晚）：原版分组 + 商店分页/刷新 + 未安装版本下载
+
+按用户要求（原版游戏分类可展开选择；模组/整合包/数据包页面支持刷新与翻页；即使未下载版本也可下载对应模组/整合包）：
+
+- **原版游戏分组**：版本列表按主版本分组（26.4 / 26.3 / 1.21 / 1.20 / 2026 快照 / 愚人节版本…），点组标题展开/收起；默认展开含已安装或当前选中版本的分组。展开分组共享最多 300 项渲染预算，超出部分显示"还有 N 个，可用搜索缩小范围"；底部统计改为实际显示数，文案改为"展开分组后最多显示 300 个版本"。
+- **商店分页与刷新**：模组 / 数据包 / 光影包 / 整合包页新增「刷新」按钮与分页器（上一页 / 下一页 / 页码输入跳转 / 第 X / Y 页，每页 24 条，走 Modrinth offset/limit 分页）；搜索、筛选或切换目标版本后自动回到第 1 页。
+- **未安装版本也可下载**：MOD / 数据包 / 光影包页的目标版本下拉改为列出「已安装版本」+「全部版本（可选未安装）」+「快照/测试版本」；选择未安装版本时显示提示"目标版本 X 尚未安装：可以直接下载，安装时会自动创建该版本目录"，下载走 `ensure-dir` 直接创建 `versions\<id>\mods|datapacks|shaderpacks`；整合包安装本身不依赖目标版本。
+- **验证**：本地 5080 浏览器、桌面壳（CDP 9222）、公网 8099 均通过。壳内选未安装版本 1.21.1 → 安装 Fabric API 成功：`G:\MChub\minecraft\versions\1.21.1\mods\fabric-api-0.116.19+1.21.1.jar`（2,453,994 字节），toast"已将 Fabric API 安装到 1.21.1"。截图 `_setup/v6.3-vanilla-121b.png`、`_setup/v6.3-shell-vanilla.png`。
+- **改动文件**：`wwwroot/js/core.js`（版本 v6.3、`MC.catalog` 共享版本清单）、`wwwroot/js/vanilla.js`（分组渲染、`S.shown` 统计）、`wwwroot/js/store.js`（分页 / 刷新 / 目标版本未安装提示 / 版本选项）、`wwwroot/js/lang/{zh-c,en-c,fr-c,ru-c}.js`（分页/分组/未安装提示等键）、`wwwroot/style.css`（分页器/分组样式、`.vn-group` flex 修复）。
+- **发布**：wwwroot 已重新部署到 `189.24.77.6:8099`；桌面壳重新发布并归档到 `D:\Users\LHJ20\Desktop\MChub 历代版本\`（`MChubWeb v6.3.exe`，由 `_setup\publish-release.ps1 -Publish` 完成，脚本同时归档旧版 v6.2 并更新 `versions.json`）。
+
+## 11. GitHub 发布流程（2026-12-20 晚，用户要求：每次改动都上传源码并创建发行版）
+
+- 仓库：<https://github.com/md3team/mchub>（Private，`main` 分支）；发行版页面：<https://github.com/md3team/mchub/releases>
+- 每次完成改动后的固定流程：
+  1. 本地验证（构建 / 单测 / 实机启动）；
+  2. 更新本文档（追加版本小节）；
+  3. 递增 `backend/MChub.Server/wwwroot/js/core.js` 的 `APP_VERSION`；
+  4. `powershell -NoProfile -ExecutionPolicy Bypass -File _setup\publish-release.ps1 -Publish`（本机归档 + 发布桌面壳）；
+  5. `powershell -NoProfile -ExecutionPolicy Bypass -File _setup\deploy-wwwroot.ps1`（部署前端；后端按第 7 节服务器步骤）；
+  6. `powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "vX.Y: 改动摘要"`（`git add -A` → commit → push `main` → 打标签 = `APP_VERSION` → 创建/更新 GitHub Release → 上传 `MChubWeb vX.Y.exe` 与需求文档 PDF）。
+- `AGENTS.md`：给后续维护者 / AI Agent 的发布约定与代码约定。
+- 仓库内容：源码（`src/`、`backend/`、`tests/`、`tools/`、`docs/`）+ `README.md` + `AGENTS.md` + 项目文件；`.gitignore` 排除构建产物（`bin/`、`obj/`、`dist/`、`publish/`）、本地运行数据（`mchub/`、`minecraft/`、`MD3/`）、`_setup/`、`*.db*`、`*.log`。
+- token 安全：GitHub token 仅存于本机 `_setup\github.local.json`（已被 `.gitignore` 忽略）与 `%USERPROFILE%\.git-credentials`（`credential.helper store`），不进入仓库、脚本或文档；git 使用 MinGit 2.56.1（`_setup\git\cmd\git.exe`），来源为 npmmirror 镜像（直连 GitHub 下载极慢）。
+- 本机历代版本归档：`D:\Users\LHJ20\Desktop\MChub 历代版本\`（自 v6.2 起，包含 v6.2 / v6.3）。

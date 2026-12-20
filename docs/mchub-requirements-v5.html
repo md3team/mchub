@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>MChub 开发需求文档 v5.0</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10.2pt; line-height: 1.62; color: #1f2430; margin: 0; }
+  h1 { font-size: 19pt; color: #0e2a47; border-bottom: 3px solid #0ea5a4; padding-bottom: 6px; margin: 6px 0 10px; }
+  h2 { font-size: 14pt; color: #0e2a47; border-left: 5px solid #0ea5a4; padding-left: 8px; margin: 20px 0 8px; page-break-after: avoid; }
+  h3 { font-size: 11.6pt; color: #134e76; margin: 13px 0 4px; page-break-after: avoid; }
+  h4 { font-size: 10.4pt; color: #1b5e7a; margin: 9px 0 3px; page-break-after: avoid; }
+  p { margin: 4px 0; }
+  ul, ol { margin: 4px 0 6px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; page-break-inside: avoid; }
+  th { background: #e6f3f4; color: #0e2a47; text-align: left; padding: 5px 7px; border: 1px solid #b9cfd4; }
+  td { padding: 4px 7px; border: 1px solid #cfdcdf; vertical-align: top; }
+  code { font-family: Consolas, "Microsoft YaHei", monospace; background: #eef2f5; padding: 0 3px; border-radius: 3px; font-size: 9.2pt; }
+  .cover { page-break-after: always; padding-top: 34mm; text-align: center; }
+  .cover .brand { font-size: 13pt; color: #0ea5a4; letter-spacing: 4px; font-weight: bold; }
+  .cover h1 { font-size: 30pt; border: none; margin: 16px 0 6px; padding: 0; }
+  .cover .sub { font-size: 13pt; color: #4b6470; margin-bottom: 36px; }
+  .cover .meta { display: inline-block; text-align: left; font-size: 10.5pt; line-height: 1.9; color: #334e5c; border: 1px solid #cfe0e4; border-radius: 10px; padding: 14px 26px; background: #f7fbfc; }
+  .cover .foot { margin-top: 46px; font-size: 9.5pt; color: #7a8b94; }
+  .tag { display: inline-block; background: #0ea5a4; color: #fff; padding: 0 8px; border-radius: 10px; font-size: 8.6pt; margin-right: 4px; }
+  .p0 { background: #e74c3c; } .p1 { background: #e67e22; } .p2 { background: #3498db; }
+  .box { border: 1px dashed #7fb3b8; border-radius: 8px; padding: 8px 11px; background: #f4fbfb; margin: 6px 0; page-break-inside: avoid; }
+  .box.warn { border-color: #e0a96d; background: #fdf7ee; }
+  .small { color: #64748b; font-size: 9pt; }
+  .pb { page-break-before: always; }
+  .toc { columns: 2; column-gap: 28px; font-size: 10pt; }
+  .toc div { margin: 3px 0; break-inside: avoid; }
+  .toc .l2 { padding-left: 16px; color: #3b5563; }
+  .layout { display: grid; grid-template-columns: 130px 1fr; border: 1px solid #b9cfd4; border-radius: 8px; overflow: hidden; margin: 8px 0; page-break-inside: avoid; font-size: 9.4pt; }
+  .layout .side { background: #edf6f7; padding: 8px 10px; border-right: 1px solid #b9cfd4; }
+  .layout .main { padding: 8px 12px; background: #fafdfd; }
+  .kw { font-weight: 700; color: #0e2a47; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 封面 ============ -->
+<div class="cover">
+  <div class="brand">MCHUB · MD3 TEAM</div>
+  <h1>MChub 开发需求文档</h1>
+  <div class="sub">启动器 UI 改版 · 下载中心 · 收藏夹 · 隐藏分 · Support 体系 · 管理后台</div>
+  <div class="meta">
+    <div><b>文档版本：</b>v5.0</div>
+    <div><b>整理日期：</b>2026-12-19</div>
+    <div><b>需求来源：</b>团队手写需求笔记（14 页，照片编号 1/2/3/4/5/6/7/8/9/10/11/界面ui1/隐藏分1/隐藏分2）</div>
+    <div><b>对应工程：</b>G:\mchub（MChubWeb.exe 桌面版 + 后端 189.24.77.6:8099）</div>
+    <div><b>产品阶段：</b>12.14 – 12.20 第 1 周：整 UI</div>
+  </div>
+  <div class="foot">内部文档 · 部分规则手写稿字迹/涂改处已标注“待确认”</div>
+</div>
+
+<!-- ============ 文档说明 ============ -->
+<h2>0. 文档说明</h2>
+<ul>
+  <li><b>整理原则：</b>忠实记录手写笔记中的规则、数值与文案；手写稿涂改、字迹不清或语义不完整处统一标注“待确认”，未经评审不臆断为最终规则。</li>
+  <li><b>需求来源：</b>用户于 2026-12-19 提供的 14 页照片。每页原始内容索引见附录 A。</li>
+  <li><b>现状基线：</b>G:\mchub 现有可运行版本（MChubWeb.exe + Web 前端 + ASP.NET Core 后端）已实现：账号注册/登录/refresh、好友与私聊、联机房间、版本库（官方源 + 镜像兜底、分类筛选）、版本下载到本地、程序内直接启动（自定义游戏目录），以及 PCL 目录探测。本文件描述在此基础上要新增/改造的需求。</li>
+  <li><b>敏感信息：</b>管理后台管理员初始密码仅见于手写稿，不写入本文件，由团队线下保管；文档中只记录管理员账号名。</li>
+  <li><b>阅读方式：</b>第 2 章为需求总览与优先级；第 3 章为逐模块详细需求；第 7 章为待确认问题清单。</li>
+</ul>
+
+<!-- ============ 目录 ============ -->
+<h2>目录</h2>
+<div class="toc">
+  <div>1. 产品定位与团队</div>
+  <div>2. 需求总览（模块 / 优先级 / 阶段）</div>
+  <div>3. 详细需求</div>
+  <div class="l2">3.1 主界面与启动页（小组件画布）</div>
+  <div class="l2">3.2 账号与登录</div>
+  <div class="l2">3.3 下载中心</div>
+  <div class="l2">3.4 收藏夹与整合包导入导出</div>
+  <div class="l2">3.5 版本管理、版本隔离与注入器</div>
+  <div class="l2">3.6 内存占用显示与调节</div>
+  <div class="l2">3.7 术语（加载标语）系统</div>
+  <div class="l2">3.8 设置（玩家版）</div>
+  <div class="l2">3.9 好友、频道与社交</div>
+  <div class="l2">3.10 隐藏分机制</div>
+  <div class="l2">3.11 Support 支持者体系</div>
+  <div class="l2">3.12 管理后台</div>
+  <div class="l2">3.13 关于 MChub 和 MD3 团队</div>
+  <div class="l2">3.14 插件与小组件</div>
+  <div class="l2">3.15 语言与喵语彩蛋</div>
+  <div class="l2">3.16 启动目录约定</div>
+  <div>4. 数据模型与接口建议</div>
+  <div>5. 非功能需求</div>
+  <div>6. 里程碑与排期</div>
+  <div>7. 待确认问题清单</div>
+  <div>附录 A 手写稿索引</div>
+  <div>附录 B 隐藏分规则速查卡</div>
+  <div>附录 C 社区彩蛋素材（招聘广告）</div>
+</div>
+
+<!-- ============ 1 ============ -->
+<h2>1. 产品定位与团队</h2>
+<p>MChub 是 Minecraft 桌面启动器与玩家社区中枢：<b>独立启动游戏</b>（不借助 PCL 启动，启动命令由 MChub 自行执行；PCL 仅作为 .minecraft 目录来源与备用入口保留），并围绕启动器提供账号、好友、联机、频道、下载、收藏夹、支持者等社区能力。</p>
+<h3>1.1 MD3 团队方针</h3>
+<ul>
+  <li><b>发现 · 提问 · 解决 · 免费 · 开源</b>：发现玩家需求；询问玩家想法；解决玩家问题；免费向玩家开放；开源与社区共同进步。</li>
+  <li>MChub 启动器绝大部分由 AI 生成（使用 DeepSeek API）；启动器部分代码遵循 PCL（龙腾猫跃）的开源协议，并在 GitHub 开源。</li>
+</ul>
+<h3>1.2 团队成员（“关于”页面展示）</h3>
+<table>
+  <tr><th style="width:14%">角色</th><th style="width:20%">成员</th><th>简介（手写原文整理）</th></tr>
+  <tr><td>美术</td><td>HLYOYO</td><td>一个人干三个人的活（画画人的）</td></tr>
+  <tr><td>开发</td><td>MRRKY</td><td>最不会写代码之人</td></tr>
+  <tr><td>宣发</td><td>xiaoxiao_maodie</td><td>喜欢搞事的吉祥物</td></tr>
+  <tr><td>文案</td><td>一定是米**干的</td><td>如同米鼠木（手写字迹不清，待确认）</td></tr>
+  <tr><td>开发</td><td>铝合金</td><td>负责 MChub 开发（来自全干）</td></tr>
+  <tr><td>老大</td><td>kuaite15</td><td>从开发一线退下来，领导 MD3 团队</td></tr>
+</table>
+<p class="small">说明：以上为手写稿原文整理，自嘲式简介建议保留在“关于”页面；昵称写法以团队确认为准。</p>
+
+<!-- ============ 2 ============ -->
+<h2>2. 需求总览（模块 / 优先级 / 阶段）</h2>
+<p>优先级：<span class="tag p0">P0</span> 本期（12.14–12.20 UI 周）必做；<span class="tag p1">P1</span> 紧接着的迭代；<span class="tag p2">P2</span> 可延后 / 预留。</p>
+<table>
+  <tr><th style="width:7%">编号</th><th style="width:34%">模块</th><th style="width:9%">优先级</th><th>说明</th></tr>
+  <tr><td>R1</td><td>主界面与启动页（小组件画布）</td><td><span class="tag p0">P0</span></td><td>启动页可添加/移动/缩放小组件；版本区、账号区、启动/下载按钮</td></tr>
+  <tr><td>R2</td><td>账号与登录</td><td><span class="tag p0">P0</span></td><td>离线 / 正版（微软，留接口）/ 外置登录；多账号与免登录切换</td></tr>
+  <tr><td>R3</td><td>下载中心</td><td><span class="tag p0">P0</span></td><td>原版游戏 / 光影包 / 整合包；MOD 与数据包；筛选；UI 仿 PCL；下载动效与限速</td></tr>
+  <tr><td>R4</td><td>收藏夹与整合包导入导出</td><td><span class="tag p1">P1</span></td><td>星标收藏、收藏夹分类（最多 1 层）、ZIP 导入导出与历史记录</td></tr>
+  <tr><td>R5</td><td>版本管理、版本隔离、注入器</td><td><span class="tag p0">P0</span></td><td>版本选择器；隔离选项；Fabric / Forge / NeoForge 注入器下载</td></tr>
+  <tr><td>R6</td><td>内存占用显示与调节</td><td><span class="tag p1">P1</span></td><td>启动器/游戏内存可视化、圆环拖动或数值输入、最小限制提示</td></tr>
+  <tr><td>R7</td><td>术语（加载标语）系统</td><td><span class="tag p0">P0</span></td><td>节日/日常术语、启动加载显示、可关闭、投稿及限流</td></tr>
+  <tr><td>R8</td><td>设置（玩家版）</td><td><span class="tag p0">P0</span></td><td>仿 Windows 10 设置页：账号、Java、组件、好友、新闻、隐藏分、主题、语言、隔离、限速、内存</td></tr>
+  <tr><td>R9</td><td>好友、频道与社交</td><td><span class="tag p1">P1</span></td><td>侧栏：联机房间 + 游戏频道（邮箱/贴吧/好友/交友广场）；本期先 UI 留空，好友界面仿 QQ</td></tr>
+  <tr><td>R10</td><td>隐藏分机制</td><td><span class="tag p1">P1</span></td><td>违规处罚联动；每日恢复；上限扣减；封禁规则；仅号主可见</td></tr>
+  <tr><td>R11</td><td>Support 支持者体系</td><td><span class="tag p1">P1</span></td><td>权益对照、标签、累计月数徽章、购买/兑换接口预留</td></tr>
+  <tr><td>R12</td><td>管理后台</td><td><span class="tag p1">P1</span></td><td>3 个管理员账号；账号/联机/贴吧/邮箱/下载/术语/交友广场/每日新闻管理</td></tr>
+  <tr><td>R13</td><td>关于 MChub 与 MD3 团队</td><td><span class="tag p0">P0</span></td><td>设置内“关于”页：方针、开源与 AI 说明、成员介绍</td></tr>
+  <tr><td>R14</td><td>插件与小组件体系</td><td><span class="tag p2">P2</span></td><td>小组件可由插件添加；官方组件见 3.1</td></tr>
+  <tr><td>R15</td><td>语言与喵语彩蛋</td><td><span class="tag p2">P2</span></td><td>中/英（英式、美式）/俄/法/喵语</td></tr>
+  <tr><td>R16</td><td>启动目录约定</td><td><span class="tag p0">P0</span></td><td>启动时自动创建 mchub 与 minecraft 文件夹</td></tr>
+</table>
+<div class="box">
+  <b>阶段 1（12.14 – 12.20，1 周整 UI）：</b>主界面/启动页改版（R1）、下载页 UI（R3 的界面部分）、设置页（R8）、术语加载（R7）、关于页（R13）、侧栏结构与频道占位（R9 UI）、版本区/账号区（R1/R2）。
+</div>
+
+<!-- ============ 3 ============ -->
+<h2 class="pb">3. 详细需求</h2>
+
+<h3>3.1 主界面与启动页（R1）</h3>
+<p>依据“界面ui1”草图，启动页面重做为<b>小组件画布 + 版本区 + 账号区</b>：</p>
+<div class="layout">
+  <div class="side">
+    <b>侧边栏</b><br>
+    ▷ 启动（主页）<br>
+    ⤓ 下载 ▾<br>
+    　· 原版游戏<br>
+    　· 光影包<br>
+    　· 整合包<br>
+    　· MOD / 数据包（可选）<br>
+    联机房间<br>
+    游戏频道 ▾<br>
+    　· 邮箱<br>
+    　· 贴吧<br>
+    　· 好友<br>
+    　· 交友广场<br>
+    ⚙ 设置
+  </div>
+  <div class="main">
+    <b>主编区（启动页）</b><br>
+    <div class="box" style="margin:4px 0">
+      这一块区域允许用户添加、移动、缩放小组件<br>
+      <span class="small">（交互参考 PPT 中图片的拖动/缩放/删除；组件区域可自由添加/调整大小/删除）</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:10px">
+      <span class="small">左下：◉ 头像 + 账号 ID（kuaite15） + 类型标签（正版/离线/外置登录）<br>未登录时显示「登录/注册」</span>
+      <span style="text-align:right">
+        ◎ minecraft 1.21.4 ▾（版本图标 + 版本名 + 版本管理 ☰）<br>
+        <b style="color:#0ea5a4">▷ 启动游戏</b> <span class="small">（无可用版本时变为「下载」）</span>
+      </span>
+    </div>
+  </div>
+</div>
+<h4>需求点</h4>
+<ul>
+  <li>顶栏：MChub 标识 + 窗口控制（最小化/最大化/关闭）。</li>
+  <li>左侧导航：启动（主页）、下载（展开子分类）、联机房间、游戏频道（展开子模块）、设置；启动页为默认主页。</li>
+  <li><b>小组件画布</b>：用户可添加、移动、缩放、删除小组件；官方自带：时钟、日期、最近社区新闻、收藏夹、整合包导入导出；其余可由插件添加（见 3.14）。</li>
+  <li><b>版本区</b>（右下）：版本图标 + 版本名（示例 <code>minecraft 1.21.4</code>）+ 版本管理入口（☰）；点击进入版本选择（见 3.5）；右侧/边界快捷选择收藏版本。</li>
+  <li><b>启动按钮</b>：已选到可用版本时显示「▷ 启动游戏」；无可用版本时变为「下载」，点击跳转下载页。</li>
+  <li><b>账号区</b>（左下）：头像、账号 ID、账号类型标签（正版 / 离线 / 外置登录）；未登录显示「登录/注册」。</li>
+  <li>验收：无版本时按钮为「下载」；小组件可添加/拖动/缩放/删除；最小窗口尺寸下布局不重叠。</li>
+</ul>
+<p class="small">待确认：画布是否支持网格吸附/对齐辅助线；账号区与版本区的精确布局位置（以草图“左下账号、右下版本与启动”为准）；“下载下面那栏（有V的）设计成主页功能”的确切含义（本文件按“下载可展开子分类、第一栏联机房间、第二栏游戏频道”整理）。</p>
+
+<h3>3.2 账号与登录（R2）</h3>
+<ul>
+  <li>登录/注册时弹出选项：<b>离线账号 / 正版账号（微软邮箱验证）/ 外置登录</b>。</li>
+  <li>正版账号登录微软邮箱验证：<b>本期先不做，留接口</b>（手写稿原话“先不做，留接口”）。</li>
+  <li>账号类型标签：正版、离线、外置登录（登录后显示在账号区）。</li>
+  <li>离线账号：用户名 1–16 位字母/数字/下划线（与现有实现一致）。</li>
+  <li>多账号：账号管理内可切换账号；多个账号在此电脑上登录并勾选「免登录项」的，可直接切换（详见 3.8 账号管理）。</li>
+  <li>登录态保持：记住账号/是否记住密码（可配置）。</li>
+</ul>
+<p class="small">待确认：外置登录（Authlib-Injector 类）是否本期实现；正版接口预留的调用规范与开关。</p>
+
+<h3>3.3 下载中心（R3）</h3>
+<h4>分类结构</h4>
+<ul>
+  <li>下载项下设 3 个一级选项：<b>原版游戏 / 光影包 / 整合包</b>。</li>
+  <li><b>MOD 与数据包</b>：在“下载对应版本后的版本设置”里下载；前提是先下载对应注入器（<b>Fabric / NeoForge / Forge</b> 等，也在版本设置中下载），然后可下载与版本/注入器匹配的 MOD 与数据包（来源为各模组站）。</li>
+  <li>若可行，下载页也保留 MOD 与数据包入口，支持按 <b>版本、注入器、名称、下载来源（模组官网）</b> 筛选。</li>
+  <li>下载页 UI <b>仿 PCL 启动器</b>。</li>
+</ul>
+<h4>下载提示与进度</h4>
+<ul>
+  <li>下载图标可拖动。</li>
+  <li>下载进度条支持“拖动时/拖动中”形态：进度条内进度类似“水流动”的动画。</li>
+  <li>左键单击 / 鼠标悬停时显示：进度、准确进度、下载速度（示例：<code>98%</code>、<code>3MB/S</code>）。</li>
+</ul>
+<h4>下载管理</h4>
+<ul>
+  <li>下载限速（设置项，见 3.8）。</li>
+  <li>全局开关：后台“下载管理”可打开/关闭下载功能（所有用户），见 3.12。</li>
+</ul>
+<p class="small">待确认：限速单位（KB/s 或 MB/s）与档位；下载源优先级（官方 / BMCLAPI / Modrinth / CurseForge 等）；“UI 仿 PCL”的具体版面以 PCL 现有 Downloads 页为参考。</p>
+
+<h3>3.4 收藏夹与整合包导入导出（R4）</h3>
+<h4>收藏夹</h4>
+<ul>
+  <li>在下载页（原版游戏 / 光影包 / 整合包 / MOD / 数据包）显示左侧<b>星标</b>，可左键收藏；详情页可收藏特定版本；本地模组可拖到收藏夹收藏。</li>
+  <li>收藏夹内可再次分类（像文件夹里建文件夹），<b>最多嵌套 1 层</b>。</li>
+  <li>点击收藏的<b>原版游戏、整合包</b> → 直接安装；<b>模组、光影、数据包</b> → 选择版本安装（前提是版本与注入器匹配）。</li>
+  <li>本地收藏即使“下载功能关闭”也能正常使用。</li>
+</ul>
+<h4>整合包导入导出</h4>
+<ul>
+  <li>将 ZIP 拖入其中可解压为版本；也可选择版本导出为 ZIP。</li>
+  <li>“历史记录”一栏查看导入导出记录，例如：<br>
+    <code>1.21.1 XX生存 → 1.21.1 XX生存.zip</code>（复制 / 删除）<br>
+    <code>1.21.1 XX生存.zip → 1.21.1 XX生存</code>（复制 / 删除）</li>
+  <li>可复制 ZIP 文件、删除记录。</li>
+</ul>
+<p class="small">待确认：收藏夹“本地收藏”的存储位置与跨设备同步；“整合包”格式兼容（模组清单、覆盖文件、启动参数等）。</p>
+
+<h3>3.5 版本管理、版本隔离与注入器（R5）</h3>
+<h4>版本选择</h4>
+<ul>
+  <li>在版本图标/版本名称上增加“版本选择”入口；左键点进版本页面；右键快捷选择收藏版本。</li>
+  <li>版本列表分两组：<b>收藏版本</b>（星标）与<b>正常版本</b>。</li>
+  <li>带“版本选择”下拉与“版本管理 ☰”入口（草图）。</li>
+</ul>
+<h4>版本隔离</h4>
+<ul>
+  <li>选项：<b>所有版本隔离</b> / <b>默认</b>。</li>
+  <li>规则（手写）：所有版本不隔离；相同版本不隔离（相同版本号、同模组、注入器同模组）。</li>
+</ul>
+<h4>注入器</h4>
+<ul>
+  <li>版本设置内可下载/安装 <b>Fabric、NeoForge、Forge</b> 等注入器；安装后才能下载对应筛选的 MOD 与数据包。</li>
+  <li>启动：选好版本 → 由 MChub 在程序内直接启动（沿用已实现的独立启动链）；无可用版本时按钮变为“下载”。</li>
+</ul>
+<p class="small">待确认：版本隔离“默认”与“所有版本隔离”的准确对应关系；隔离是否作用于存档/模组/配置（现有实现为实例隔离存档/Mod/配置）。</p>
+
+<h3>3.6 内存占用显示与调节（R6）</h3>
+<ul>
+  <li>显示<b>游戏</b>与<b>启动器</b>的内存占用：游戏＝深蓝色，启动器＝浅蓝色，其他＝白色，并显示具体数据（示例：共 16G，启动器 33.86MB，游戏 4GB）。</li>
+  <li>调节方式：拖动圆环调节，或直接填数字（填字节）；单位支持 KB / GB / MB；输入范围 0.1 ~ 100；可填最大启用值。</li>
+  <li>最小限制：若设置过小（手写示例“设置 KB”），启动器自动关闭并弹出提示：<br>
+    <i>“很抱歉无法做到这样的优化，但 MD3 团队会努力的。”</i></li>
+</ul>
+<p class="small">待确认：输入范围的单位（推测为 GB：0.1~100 GB）与“设置 KB 自动关闭”的确切阈值；该模块在设置页还是启动页小组件；“共 16G”取本机物理内存。</p>
+
+<h3>3.7 术语（加载标语）系统（R7）</h3>
+<h4>显示时机</h4>
+<ul>
+  <li>MChub 启动加载时显示一条术语（节日/日常）。</li>
+  <li>节日示例（手写原文）：
+    <ul>
+      <li>春节：“伙计们新年快乐呀！”　五一：“劳动光荣”</li>
+      <li>端午：“端午安康”　清明：“清明时节雨纷纷，路上行人欲断魂。”</li>
+      <li>中秋：“中秋快乐！团团圆圆！”　愚人节：“给二傻子买两个瓜子去”</li>
+      <li>国庆：“国庆快乐”　六一：“童真是世界给我们的第一份礼物。”</li>
+      <li>在法定节假日与民俗节日时显示对应术语；其他节日同规则扩展。</li>
+    </ul>
+  </li>
+  <li>日常示例：“核电站，轻而气举”“朋友是游戏的最高配置”“小知识：末地烛可以合成”“君临天下”“饮食均衡”…… 可显示 MC 原版成就类与团队添加的特殊术语。</li>
+</ul>
+<h4>开关与投稿</h4>
+<ul>
+  <li>可在设置中关闭术语显示。</li>
+  <li>用户可向 MD3 团队投稿术语：
+    <ul>
+      <li>术语上限 <b>20 字</b>；不可发送空白符号。</li>
+      <li>限流：<b>1 秒最多发 3 次</b>；发送后设 <b>1 个月冷却期</b>；<b>每天最多 15 次</b>；<b>每隔 96 分钟恢复一次机会</b>。</li>
+    </ul>
+  </li>
+  <li>后台“术语管理”可对术语进行添加、删除；一个节日可有多条术语；可提升某条术语出现概率（见 3.12）。</li>
+</ul>
+<p class="small">待确认：“1 秒最多发 3 次”与“每天 15 次/96 分钟恢复”的叠加关系；“1 个月冷却期”指投稿通过后的再次投稿冷却还是提交冷却。</p>
+
+<h3>3.8 设置（玩家版）（R8）</h3>
+<p>整体仿 <b>Windows 10 设置页面</b>：右上角“返回”，左侧分类列表，右侧内容区，可滚动；分类条目自上而下排列（手写以横线占位表示）。包含以下内容：</p>
+<table>
+  <tr><th style="width:18%">设置项</th><th>内容</th></tr>
+  <tr><td>账号管理</td><td>修改密码、绑定邮箱、更换头像、更换背景图（除 Support 用户外，仅可选官方自带背景图）、导入/导出数据（需要输入密码）、记住账号/密码；多账号切换：多个账号在此电脑上登录并勾选「免登录项」的可以直接切换</td></tr>
+  <tr><td>Java 管理</td><td>下载 Java（启动器将尽可能在官网下载）；Java 优先选择（优先本地 Java，版本匹配不符则选下一个）；可添加本地 Java</td></tr>
+  <tr><td>组件管理</td><td>在组件区添加/删除组件（小组件，见 3.1/3.14）</td></tr>
+  <tr><td>好友管理</td><td>批量删除好友；添加备注（免打扰 / 正常 / 特别关注）</td></tr>
+  <tr><td>社区新闻</td><td>是否允许官方每日新闻发送到个人邮箱</td></tr>
+  <tr><td>查看隐藏分</td><td>见 3.10；防作弊装置可先接入 GitHub 上的 <b>MD3AC</b>；可查看处罚规则</td></tr>
+  <tr><td>主题颜色</td><td>仅 Support 可用；预设：蓝白、黄紫、蓝紫、黄红、粉蓝、粉橙、粉红……（手写稿）；可调启动器主色，使用取色器（手写“蒙东”取色，推测指 Google 的 Material 取色/吸管方案，待确认）</td></tr>
+  <tr><td>语言</td><td>中文、英文（英式 / 美式）、俄语、法语，默认中文；彩蛋见 3.15</td></tr>
+  <tr><td>版本隔离</td><td>所有版本隔离 / 默认（见 3.5）</td></tr>
+  <tr><td>下载管理</td><td>下载限速（见 3.3）</td></tr>
+  <tr><td>内存占用</td><td>内存占用显示与调节（见 3.6）</td></tr>
+  <tr><td>术语</td><td>术语显示开关（见 3.7）</td></tr>
+  <tr><td>关于 MChub 和 MD3 团队</td><td>见 3.13</td></tr>
+</table>
+
+<h3>3.9 好友、频道与社交（R9）——本期先 UI</h3>
+<ul>
+  <li>侧边栏结构（按第一页第 2 点整理）：
+    <ul>
+      <li>启动（主页）</li>
+      <li>下载（含子分类：原版游戏 / 光影包 / 整合包 / MOD / 数据包）</li>
+      <li><b>联机房间</b>：把原来那版联机功能迁移到这里</li>
+      <li><b>游戏频道</b>：5 个模块——邮箱、贴吧、好友、交友广场（类似世界频道）、（另一模块待确认）</li>
+    </ul>
+  </li>
+  <li><b>先做 UI，功能暂留空</b>（手写稿明确“先做 UI，暂不留功能，留空！”）。</li>
+  <li>好友界面<b>仿 QQ</b>。</li>
+  <li>好友管理（设置内）：批量删除、备注（免打扰 / 正常 / 特别关注）。</li>
+  <li>好友数量上限：普通 100 / Support 500（见 3.11）。</li>
+  <li>社区新闻：用户仅查看；Support 可发布（需绑定 MD3Bot）；官方每日新闻可发送到个人邮箱（开关见 3.8）。</li>
+  <li>交友广场（后续功能，后台可管理）：公告、发言冷却、禁言、撤回某条发言。</li>
+</ul>
+<p class="small">待确认：“游戏频道 5 个模块”具体清单（手写列出邮箱、贴吧、好友、交友广场 4 个）；贴吧/邮箱的功能边界与数据模型。</p>
+
+<h3>3.10 隐藏分机制（R10）</h3>
+<div class="box">机制目标（手写原文整理）：让多次违规的人处罚更大。隐藏分<b>仅号主可见</b>。</div>
+<h4>(1) 隐藏分 → 下一次处罚等级</h4>
+<table>
+  <tr><th style="width:30%">当前隐藏分</th><th>下一次处罚等级</th></tr>
+  <tr><td>150 ~ 100</td><td>E</td></tr>
+  <tr><td>100 ~ 75</td><td>D</td></tr>
+  <tr><td>75 ~ 50</td><td>C</td></tr>
+  <tr><td>50 ~ 20</td><td>B</td></tr>
+  <tr><td>20 ~ 0</td><td>A</td></tr>
+</table>
+<p class="small">手写稿该表有涂改（“DED/C/AB”等痕迹）；上表按“分数越低处罚越重（E→A）”顺序整理，最终以评审确认为准。</p>
+<h4>(2) 恢复</h4>
+<ul>
+  <li>隐藏分<b>每天自动 +1 分</b>，直到上限。</li>
+</ul>
+<h4>(3) 上限（基础 150，会被以下行为扣减）</h4>
+<table>
+  <tr><th style="width:56%">行为</th><th>上限变化</th></tr>
+  <tr><td>同 IP 有账号受过 B 及以上处罚</td><td>-50 上限 / 1 个</td></tr>
+  <tr><td>受过 B 及以上处罚（本账号历史）</td><td>-100 上限 / 1 个</td></tr>
+  <tr><td>同 IP 注册账号数量 &gt; 3</td><td>-20 上限</td></tr>
+  <tr><td>同 IP 注册账号数量 &gt; 5</td><td>-30 上限</td></tr>
+  <tr><td>同 IP 注册账号数量 &gt; 10</td><td>-50 上限</td></tr>
+</table>
+<h4>(4) 处罚与分数（原文“处罚 → 加分”，含义待确认）</h4>
+<table>
+  <tr><th style="width:30%">处罚等级</th><th>分数区间</th></tr>
+  <tr><td>E</td><td>1 ~ 50</td></tr>
+  <tr><td>D</td><td>10 ~ 50</td></tr>
+  <tr><td>C</td><td>20 ~ 50</td></tr>
+  <tr><td>B</td><td>50 ~ 100</td></tr>
+  <tr><td>A</td><td>100 ~ 150</td></tr>
+</table>
+<p class="small">推测为“处罚时隐藏分被扣除/重置到的区间”（A 最重、E 最轻），与 (1) 互为对应；请与手写者确认表头“加分”的准确含义。</p>
+<h4>(5) 其他规则</h4>
+<ul>
+  <li>分数可以被扣成<b>负数</b>；隐藏分仅号主可见。</li>
+  <li>当分数<b>上限小于 0</b> 时，下一次违规<b>永封</b>。</li>
+  <li>查看入口：设置 → 查看隐藏分（见 3.8）；防作弊装置可先接入 GitHub 上的 MD3AC；可查看处罚规则。</li>
+</ul>
+<p class="small">待确认：E/D/C/B/A 的具体处罚内容（禁言时长、功能限制等，手写未定义）；上限扣减的叠加/下限规则；“同 IP 有账号受过 B 及以上处罚”与“受过 B 及以上处罚”两条的语义差异；负分展示方式。</p>
+
+<h3>3.11 Support 支持者体系（R11）</h3>
+<ul>
+  <li>获取方式：购买（<b>只预留购买/输入返回代码的接口</b>）；输入/返回代码校验后加上 <b>Support 标签</b>，并解锁以下权益。</li>
+  <li>标签展示：可多 tag 展示，示例 <code>kuaite15 → 带标签的 kuaite15</code>；支持多条 tag。</li>
+  <li>累计支持月数徽章：1~4 月显示 1 颗爱心；5~12 月显示 2 颗爱心；12 月以上显示 3 颗爱心（手写“1~4 / 5~12 / 12~”）。</li>
+</ul>
+<table>
+  <tr><th style="width:36%">权益</th><th style="width:30%">普通</th><th>Support</th></tr>
+  <tr><td>好友数量上限</td><td>100</td><td>500</td></tr>
+  <tr><td>每日登录经验</td><td>10 EXP</td><td>10 + 5 EXP</td></tr>
+  <tr><td>托管错误报告</td><td>5</td><td>10</td></tr>
+  <tr><td>单个错误报告存放时长</td><td>7 天</td><td>30 天</td></tr>
+  <tr><td>AI 分析错误报告</td><td>每日 1 次</td><td>每日多次</td></tr>
+  <tr><td>社区新闻</td><td>仅查看</td><td>可发布（需绑定 MD3Bot）</td></tr>
+  <tr><td>联系人数量</td><td>12</td><td>30</td></tr>
+  <tr><td>Support 标签</td><td>✗</td><td>✓</td></tr>
+  <tr><td>组/好友备注等高级管理</td><td>—</td><td>—（手写未列）</td></tr>
+  <tr><td>个人主题背景图</td><td>仅可选官方背景图</td><td>可自由修改（到期恢复）</td></tr>
+  <tr><td>个人主题色</td><td>✗</td><td>✓（仅 Support）</td></tr>
+  <tr><td>个人签名</td><td>✗</td><td>✓</td></tr>
+  <tr><td>启动器主题颜色（配色盘）</td><td>✗</td><td>✓（仅 Support）</td></tr>
+</table>
+<p class="small">待确认：“托管错误报告”“AI 分析错误报告”的入口与数据模型（客户端错误上报？）；Support 到期后“背景图到期恢复”的具体规则；购买/兑换流程。</p>
+
+<h3>3.12 管理后台（R12）</h3>
+<ul>
+  <li>入口：管理员登录；<b>不允许注册管理员</b>；只有 3 个管理员账号：<b>LuTongJian、Kuaite_15、HLYOYO</b>。初始密码不写入本文件（手写稿有记录，由团队线下保管）。</li>
+  <li>登录后进入管理页面（顶栏：MChub 管理页面 / 欢迎回来，管理员）。</li>
+  <li>左侧管理菜单与功能：</li>
+</ul>
+<table>
+  <tr><th style="width:18%">菜单</th><th>功能</th></tr>
+  <tr><td>账号管理</td><td>查找所有注册 MChub 的账号；查看信息；禁言；停用/注销账号</td></tr>
+  <tr><td>联机管理</td><td>管理已有联机房间；查看联机人员、版本信息（版本号、注入器）；关闭；创建</td></tr>
+  <tr><td>贴吧管理</td><td>删除帖子、删除帖内评论；标记帖子（管理标记）；置顶帖子（选择置顶时长）</td></tr>
+  <tr><td>邮箱管理</td><td>待确认（菜单项存在，手写无功能说明；推测为邮件/验证码/新闻推送管理）</td></tr>
+  <tr><td>下载管理</td><td>打开 / 关闭下载功能（所有人）</td></tr>
+  <tr><td>术语管理</td><td>添加、删除术语；一个节日可有多条术语；可提升某条术语出现概率</td></tr>
+  <tr><td>交友广场管理</td><td>打开/关闭交友广场；设置公告；设置发言冷却；禁言；撤回某条发言</td></tr>
+  <tr><td>每日新闻管理</td><td>发表、删除、修改、检查每日新闻（手写第 4 页）</td></tr>
+  <tr><td>设置</td><td>待确认（菜单项存在，无功能说明）</td></tr>
+</table>
+<p class="small">待确认：后台权限模型（3 个管理员是否平级）、管理员改密/二次验证、操作审计；“每日新闻管理”是否并入“社区新闻”与“邮箱管理”。</p>
+
+<h3>3.13 关于 MChub 和 MD3 团队（R13）</h3>
+<ul>
+  <li>在设置里新增一项“关于 MChub 和 MD3 团队”。</li>
+  <li>MChub 启动器绝大部分由 AI 生成；启动器部分代码遵循 PCL（龙腾猫跃）的开源协议，已在 GitHub 开源；使用 AI：DeepSeek API。</li>
+  <li>MD3 团队方针：<b>发现 · 提问 · 解决 · 免费 · 开源</b>——发现玩家需求；询问玩家想法；解决玩家问题；免费向玩家开放；开源与社区共同进步。</li>
+  <li>愿景（手写原文整理）：希望 MChub 越来越好、MD3 团队越来越好、Minecraft 越来越好、游戏社区越来越好、世界越来越好。</li>
+  <li>人员介绍：见 1.2 表格（美术 HLYOYO、开发 MRRKY、宣发 xiaoxiao_maodie、文案 一定是米**干的、开发 铝合金、老大 kuaite15）。</li>
+</ul>
+
+<h3>3.14 插件与小组件体系（R14）</h3>
+<ul>
+  <li>小组件（组件）可由插件添加；官方自带组件：时钟、日期、最近社区新闻、收藏夹、整合包导入导出。</li>
+  <li>小组件在组件区自由放大、调整大小、删除（类似 PPT 中图片）。</li>
+  <li>组件管理在设置中（添加/删除组件）。</li>
+</ul>
+<p class="small">待确认：插件加载方式与安全审核（第三方组件权限、来源）；是否支持用户自定义组件。</p>
+
+<h3>3.15 语言与喵语彩蛋（R15）</h3>
+<ul>
+  <li>语言：中文、英文（英式 / 美式）、俄语、法语，默认中文。</li>
+  <li>彩蛋：在设置界面连敲 <b>12 次空格（0.5 秒内）</b>，语言切换为“喵语”，全界面语言换成喵星字。<br>
+    手写原文：如果在该界面连敲十二次空格，(0.5s) 语言换成喵语，全界面语言换成喵星字；可以改语言改回来，或重选后关闭。</li>
+</ul>
+<p class="small">待确认：喵语是否本期实现（P2）；翻译覆盖面与回退策略。</p>
+
+<h3>3.16 启动目录约定（R16）</h3>
+<ul>
+  <li>当 MChub 启动时，若当前文件夹无 “MChub” 和 “Minecraft” 文件夹，则自动添加。</li>
+  <li>启动器文件（及个人数据/配置）放在 <code>mchub</code> 文件夹；MC 文件（mods 等）放在 <code>minecraft</code> 文件夹。</li>
+  <li>现状：当前实现为游戏目录 <code>G:\mc\.minecraft</code> + 数据目录 <code>G:\MChubData</code>；本需求涉及目录约定的调整或兼容。</li>
+</ul>
+<p class="small">待确认：是否替换现有目录结构；与 PCL 默认 .minecraft 路径的兼容策略；多实例/版本隔离下的目录布局。</p>
+
+<!-- ============ 4 ============ -->
+<h2 class="pb">4. 数据模型与接口建议（非强制，供参考）</h2>
+<p class="small">以下为按需求推导的最小实现建议，具体以架构评审为准。现有已实现表/接口（账号、好友、私聊、联机房间、举报）不在此重复。</p>
+<table>
+  <tr><th style="width:26%">领域</th><th>建议表 / 字段</th></tr>
+  <tr><td>隐藏分</td><td><code>hidden_scores</code>(user_id, score, cap, base_cap=150, updated_at)；<code>hidden_score_logs</code>(user_id, delta, reason, ref_id, created_at)；<code>penalties</code>(user_id, level E–A, type, start_at, end_at, reason, operator_id)</td></tr>
+  <tr><td>Support</td><td><code>support_orders</code>(code, status, months, used_by, expire_at)；用户表扩展：support_expire_at、support_badge、support_months</td></tr>
+  <tr><td>术语</td><td><code>terms</code>(id, category 节日/日常, festival_name, text≤20, weight, active, created_by)；<code>term_submissions</code>(user_id, text, category, status 审核, created_at)</td></tr>
+  <tr><td>收藏夹</td><td><code>favorite_collections</code>(id, user_id, parent_id, name, depth≤1)；<code>favorites</code>(id, user_id, type 原版/光影/整合包/MOD/数据包, version_id, source, file_path, collection_id, starred)</td></tr>
+  <tr><td>整合包记录</td><td><code>modpack_history</code>(id, user_id, version_name, zip_path, direction import/export, created_at)</td></tr>
+  <tr><td>小组件布局</td><td><code>widget_layouts</code>(user_id, widget_type, x, y, w, h, z, visible, config json)</td></tr>
+  <tr><td>下载/限速</td><td>用户设置：<code>download_speed_limit_kb</code>、<code>memory_limit_gb</code>、<code>version_isolation_mode</code>、<code>language</code>、<code>theme_color</code>、<code>term_enabled</code>、<code>remember_account</code> 等；全局开关：<code>download_enabled</code></td></tr>
+  <tr><td>社区新闻</td><td><code>news</code>(id, title, body, published_by, published_at, email_push, pinned)；<code>news_email_prefs</code>(user_id, enabled)</td></tr>
+  <tr><td>贴吧/交友广场</td><td><code>forum_posts</code>(id, author, title, body, pinned_until, marked, created_at)；<code>forum_comments</code>；<code>plaza_messages</code>(id, author, text, status 撤回, created_at)；<code>plaza_settings</code>(enabled, announcement, cooldown_seconds)</td></tr>
+  <tr><td>管理后台</td><td><code>admin_users</code>(仅 3 个固定账号, 禁止注册)；<code>admin_audit_logs</code>(admin_id, action, target, detail, created_at)；<code>site_settings</code>(key, value)</td></tr>
+  <tr><td>错误报告</td><td><code>error_reports</code>(id, user_id, content, ai_analysis, storage_days, expires_at)（Support 权益关联）</td></tr>
+</table>
+<h4>接口建议（示例）</h4>
+<ul>
+  <li>术语：<code>GET /api/terms/random?category=festival|daily</code>；<code>POST /api/terms/submissions</code>（限流 3/秒、15/天、96 分钟恢复、1 个月冷却、20 字上限）。</li>
+  <li>收藏夹：<code>GET/POST /api/favorites</code>、<code>/api/favorites/collections</code>；整合包：<code>POST /api/modpacks/import|export</code>。</li>
+  <li>用户设置：<code>GET/PUT /api/settings</code>；隐藏分：<code>GET /api/hidden-score</code>（仅本人）。</li>
+  <li>Support：<code>POST /api/support/redeem</code>（预留）。</li>
+  <li>管理端：<code>/api/admin/accounts</code>、<code>/api/admin/rooms</code>、<code>/api/admin/forum</code>、<code>/api/admin/plaza</code>、<code>/api/admin/news</code>、<code>/api/admin/terms</code>、<code>/api/admin/settings</code>、<code>/api/admin/mail</code>。</li>
+  <li>下载与组件数据源：官方 / BMCLAPI / Modrinth / CurseForge（按类型）；本地文件与系统信息经桌面桥（WebView2 postMessage）传入。</li>
+</ul>
+
+<!-- ============ 5 ============ -->
+<h2>5. 非功能需求</h2>
+<ul>
+  <li><b>隐私：</b>隐藏分仅号主可见；密码、令牌、Support 兑换码加密/哈希存储；管理后台操作留痕（审计日志）。</li>
+  <li><b>安全：</b>管理接口需管理员鉴权；投稿/发帖/聊天有限流与内容校验；第三方组件/插件需来源审核。</li>
+  <li><b>性能：</b>启动加载术语显示 &lt; 500ms；下载限速精度可接受（±10%）；组件画布拖动/缩放不卡顿（60fps 目标）。</li>
+  <li><b>兼容：</b>Windows 10/11 x64；WebView2 运行时；中文默认；离线/下载关闭时本地功能（本地收藏、版本管理、启动）仍可用。</li>
+  <li><b>合规：</b>遵循 PCL 开源协议与 Mojang 使用条款；不内置盗版资源（沿用现有限制）；用户数据可导出/删除（与账号管理一致）。</li>
+</ul>
+
+<!-- ============ 6 ============ -->
+<h2>6. 里程碑与排期</h2>
+<table>
+  <tr><th style="width:16%">阶段</th><th style="width:20%">时间</th><th>内容</th></tr>
+  <tr><td>阶段 1</td><td>12.14 – 12.20（1 周）</td><td>整 UI：启动页/小组件画布、侧栏与频道占位、下载页 UI（仿 PCL）、设置页（仿 Win10）、版本区/账号区、术语加载、关于页、启动目录约定</td></tr>
+  <tr><td>阶段 2</td><td>—</td><td>下载中心功能：原版/光影/整合包 + MOD/数据包筛选、收藏夹、整合包导入导出、限速、下载动效</td></tr>
+  <tr><td>阶段 3</td><td>—</td><td>版本隔离、注入器下载（Fabric/Forge/NeoForge）、内存占用显示与调节、Java 管理</td></tr>
+  <tr><td>阶段 4</td><td>—</td><td>账号与 Support 体系、好友/频道功能、术语投稿审核、社区新闻与邮箱推送</td></tr>
+  <tr><td>阶段 5</td><td>—</td><td>隐藏分与处罚联动、MD3AC 接入、管理后台全部模块、插件组件体系</td></tr>
+</table>
+<p class="small">阶段 2–5 时间为待定，按阶段 1 验收后确认。</p>
+
+<!-- ============ 7 ============ -->
+<h2>7. 待确认问题清单</h2>
+<ol>
+  <li><b>隐藏分：</b>(1) 分数→处罚映射表涂改处（E/D/C/B/A 对应区间）的最终版；(2)“处罚→加分”表的准确含义（是处罚扣除/重置到的区间，还是恢复区间）；(3) E/D/C/B/A 对应的具体处罚内容；(4) 上限扣减项如何叠加、是否可低于 0；(5)“同 IP 有账号受过 B 及以上处罚”与“受过 B 及以上处罚”的区别。</li>
+  <li><b>游戏频道：</b>“5 个模块”具体清单（手写列出邮箱、贴吧、好友、交友广场 4 个）。</li>
+  <li><b>目录约定：</b>是否把现有 <code>G:\mc\.minecraft</code> + <code>G:\MChubData</code> 改为 <code>mchub</code> + <code>minecraft</code>；与 PCL 的兼容。</li>
+  <li><b>内存占用 / 限速：</b>输入范围 0.1~100 的单位；KB/GB/MB 换算；“小于某值自动关闭并提示”的阈值；限速单位与默认值。</li>
+  <li><b>Support：</b>“托管错误报告”“AI 分析错误报告”的入口与规则；到期恢复规则；购买/兑换流程与支付方式。</li>
+  <li><b>管理员：</b>初始密码的线下保管与改密；权限是否平级；二次验证；后台“邮箱管理”“设置”的具体功能。</li>
+  <li><b>账号：</b>外置登录是否本期实现；微软正版接口预留方式。</li>
+  <li><b>彩蛋素材：</b>招聘广告（11.jpg）是否放入社区新闻/关于页/每日新闻示例。</li>
+  <li><b>关于页：</b>成员昵称与简介的准确写法（手写部分字迹不清）；是否保留自嘲文案。</li>
+  <li><b>插件/组件：</b>第三方组件的加载方式、权限与审核。</li>
+  <li><b>下载源：</b>官方 / BMCLAPI / Modrinth / CurseForge 的来源策略与“下载功能关闭”的降级范围。</li>
+</ol>
+
+<!-- ============ 附录 ============ -->
+<h2 class="pb">附录 A 手写稿索引（14 页）</h2>
+<table>
+  <tr><th style="width:22%">图片</th><th>主要内容</th></tr>
+  <tr><td>第一页.jpg</td><td>MChub 开发计划总纲（12.14–12.20 一周整 UI）；设置里的小组件；配色盘；下载分类（原版/光影/整合包；MOD/数据包与注入器）；侧边栏结构（联机房间、游戏频道）</td></tr>
+  <tr><td>第2页.jpg</td><td>术语（加载标语）示例与节日清单；投稿限流规则；管理后台管理员账号说明</td></tr>
+  <tr><td>第3页.jpg</td><td>管理后台页面与各菜单（账号/联机/贴吧/邮箱/下载/术语/交友广场/设置）及功能</td></tr>
+  <tr><td>4.jpg</td><td>交友广场管理、每日新闻管理、组件、小组件操作、收藏夹、整合包导入导出与历史记录</td></tr>
+  <tr><td>5.jpg</td><td>版本选择（收藏版本/正常版本、右键快捷）、下载提示动效、登录注册弹窗（离线/正版/外置）</td></tr>
+  <tr><td>6.jpg</td><td>设置（玩家版）开头：整体仿 Win10 设置页；账号管理；Java 管理</td></tr>
+  <tr><td>7.jpg</td><td>版本隔离；下载限速；内存占用显示与调节（圆环/数值/单位/提示）；语言与喵语彩蛋</td></tr>
+  <tr><td>8.jpg</td><td>术语管理、组件管理、好友管理、社区新闻、查看隐藏分（MD3AC）、主题颜色、Support 权益（好友上限/经验/背景/主题色/签名）</td></tr>
+  <tr><td>9.jpg</td><td>Support 权益表（错误报告/AI 分析/新闻/联系人/标签）、多 tag 与累计月数徽章、账号切换、启动目录约定</td></tr>
+  <tr><td>10.jpg</td><td>关于 MChub 和 MD3 团队（方针、愿景、成员介绍）</td></tr>
+  <tr><td>11.jpg</td><td>招聘彩蛋文案（美术/宣发/开发）</td></tr>
+  <tr><td>界面ui1.jpg</td><td>启动页布局草图：小组件画布、版本区、启动/下载按钮、账号区</td></tr>
+  <tr><td>隐藏分1.jpg</td><td>隐藏分机制：分数→处罚映射、每日恢复、上限 150 及扣减项</td></tr>
+  <tr><td>隐藏分2.jpg</td><td>隐藏分加回/处罚→分数表、负分、仅号主可见、上限&lt;0 下一次违规永封</td></tr>
+</table>
+
+<h2>附录 B 隐藏分规则速查卡</h2>
+<table>
+  <tr><th style="width:34%">项目</th><th>规则</th></tr>
+  <tr><td>基础隐藏分 / 上限</td><td>150</td></tr>
+  <tr><td>每日恢复</td><td>+1 分 / 天，直到当前上限</td></tr>
+  <tr><td>150~100</td><td>下一次处罚：E</td></tr>
+  <tr><td>100~75</td><td>下一次处罚：D</td></tr>
+  <tr><td>75~50</td><td>下一次处罚：C</td></tr>
+  <tr><td>50~20</td><td>下一次处罚：B</td></tr>
+  <tr><td>20~0</td><td>下一次处罚：A</td></tr>
+  <tr><td>上限扣减</td><td>同 IP 有账号受 B 及以上处罚 -50/1 个；受 B 及以上处罚 -100/1 个；同 IP 注册 &gt;3 -20、&gt;5 -30、&gt;10 -50</td></tr>
+  <tr><td>处罚对应分数区间</td><td>E 1~50；D 10~50；C 20~50；B 50~100；A 100~150（表头“加分”，待确认）</td></tr>
+  <tr><td>负数 / 可见性</td><td>可扣成负数；仅号主可见</td></tr>
+  <tr><td>永封条件</td><td>分数上限小于 0 时，下一次违规永封</td></tr>
+  <tr><td>查看与防作弊</td><td>设置 → 查看隐藏分；可先接入 GitHub 的 MD3AC；可查看处罚规则</td></tr>
+</table>
+
+<h2>附录 C 社区彩蛋素材（招聘广告）</h2>
+<div class="box">
+  <b>原文整理（11.jpg，手写，部分字迹不清）：</b><br>
+  “目前在招宵夜！<br>
+  美术（会做教程）、宣发（脑子灵活）、开发（高富帅 / 钱多活少压力小）<br>
+  月工资高达 1000000000 元<br>
+  （晚上干活） 计划有变<br>
+  目前缺人，请于工作日 2 月 30 号投简历 （¬‿¬）”
+</div>
+<p class="small">用途待确认：可作为“关于”页趣味模块、每日新闻示例或节日彩蛋素材；建议明确标注为社区玩笑内容，不作为真实招聘信息。</p>
+
+<p class="small" style="margin-top:28px; border-top:1px solid #cfdcdf; padding-top:8px">
+MChub 开发需求文档 v5.0 · 2026-12-19 · 整理自团队手写笔记 14 页 · 内部资料
+</p>
+
+</body>
+</html>

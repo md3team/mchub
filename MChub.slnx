@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MChub.Core/MChub.Core.csproj" />
+    <Project Path="src/MChub/MChub.csproj" />
+    <Project Path="src/MChub.Desktop/MChub.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MChub.Tests/MChub.Tests.csproj" />
+  </Folder>
+</Solution>
