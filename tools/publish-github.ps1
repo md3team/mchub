@@ -81,8 +81,9 @@ function Upload-ReleaseAsset {
         return
     }
     $size = (Get-Item -LiteralPath $FilePath).Length
-    # GitHub 会把资产名中的空格替换为点号，比较与上传时统一使用安全名
-    $safeName = $AssetName -replace '\s+', '.'
+    # GitHub 会过滤资产名中的非 ASCII 字符，并把空格替换为点号（连续点号合并），比较与上传时统一使用安全名
+    $safeName = $AssetName -replace '[^\x20-\x7E]', ''
+    $safeName = ($safeName -replace '\s+', '.') -replace '\.{2,}', '.'
     $release = Invoke-Api -Method Get -Path "/repos/$Owner/$Repo/releases/$ReleaseId"
     $existing = @($release.assets | Where-Object { $_.name -eq $safeName })
     foreach ($a in $existing) {
