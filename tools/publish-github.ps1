@@ -81,16 +81,19 @@ function Upload-ReleaseAsset {
         return
     }
     $size = (Get-Item -LiteralPath $FilePath).Length
+    # GitHub 会把资产名中的空格替换为点号，比较与上传时统一使用安全名
+    $safeName = $AssetName -replace '\s+', '.'
     $release = Invoke-Api -Method Get -Path "/repos/$Owner/$Repo/releases/$ReleaseId"
-    $existing = @($release.assets | Where-Object { $_.name -eq $AssetName })
+    $existing = @($release.assets | Where-Object { $_.name -eq $safeName })
     foreach ($a in $existing) {
         if ([long]$a.size -eq $size) {
-            Write-Host "资产已存在且大小一致，跳过: $AssetName"
+            Write-Host "资产已存在且大小一致，跳过: $safeName"
             return
         }
-        Write-Host "删除旧资产: $AssetName (id=$($a.id))"
+        Write-Host "删除旧资产: $safeName (id=$($a.id))"
         Invoke-Api -Method Delete -Path "/repos/$Owner/$Repo/releases/assets/$($a.id)" | Out-Null
     }
+    $AssetName = $safeName
     $encoded = [Uri]::EscapeDataString($AssetName)
     $uploadUri = "https://uploads.github.com/repos/$Owner/$Repo/releases/$ReleaseId/assets?name=$encoded"
     $headers = @{
