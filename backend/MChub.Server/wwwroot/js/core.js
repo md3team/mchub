@@ -145,7 +145,7 @@
   /* ------------------------------------------------------------------ */
   /* Constants                                                          */
   /* ------------------------------------------------------------------ */
-  const APP_VERSION = "v6.3";
+  const APP_VERSION = "v6.4";
   const SETTINGS_KEY = "mchub.settings.v1";
   const ACCOUNTS_KEY = "mchub.accounts.v1";
   const DEFAULT_SETTINGS = {
@@ -572,19 +572,32 @@
     s = s.replace(/\/+$/, "");
     return s;
   }
+  /* 服务器地址锁定：MChub 只能连接提供本页面的服务器（官方 http://189.24.77.6:8099/）。
+     不再读取/接受任何用户自定义的服务器地址；历史遗留的 mchub.base 会被清除。 */
+  const LOCKED_BASE = (function () {
+    try {
+      if (location && /^https?:$/.test(location.protocol) && location.origin && location.origin !== "null") return location.origin;
+    } catch (e) {}
+    return "http://189.24.77.6:8099";
+  })();
   function getBase() {
-    return normalizeBase(ls.getRaw("mchub.base", ""));
+    return LOCKED_BASE;
   }
-  function setBase(input) {
-    const v = normalizeBase(input);
-    state.base = v;
-    ls.setRaw("mchub.base", v);
-    return v;
+  function setBase() {
+    // 已锁定：忽略任何传入值，并清除历史遗留的自定义地址
+    try {
+      ls.removeRaw("mchub.base");
+    } catch (e) {}
+    state.base = LOCKED_BASE;
+    return LOCKED_BASE;
   }
-  state.base = getBase();
+  state.base = LOCKED_BASE;
+  try {
+    ls.removeRaw("mchub.base");
+  } catch (e) {}
   function apiUrl(path) {
-    const base = state.base || getBase();
-    return (base || "") + path;
+    // 同源相对地址：请求只会发往当前页面所在的服务器
+    return path;
   }
   function apiError(message, extra) {
     const err = new Error(message || "error");

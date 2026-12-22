@@ -180,8 +180,8 @@
       '<input class="input" id="auth-email" name="email" type="email" autocomplete="email" spellcheck="false" placeholder="' + esc(t("login.emailPlaceholder")) + '"></div>' +
       '<div class="form-field"><label class="label" for="auth-password">' + esc(t("login.password")) + "</label>" +
       '<input class="input" id="auth-password" name="password" type="password" autocomplete="current-password" placeholder="' + esc(t("login.passwordPlaceholder")) + '"></div>' +
-      '<div class="form-field"><label class="label" for="auth-base">' + esc(t("login.base")) + "</label>" +
-      '<input class="input" id="auth-base" name="base" spellcheck="false" autocomplete="off" placeholder="' + esc(t("login.basePlaceholder")) + '">' +
+      '<div class="form-field"><label class="label">' + esc(t("login.base")) + "</label>" +
+      '<div class="auth-server-fixed" id="auth-base-fixed" title="' + esc(t("login.baseHint")) + '">' + icon("server", 14) + "<span>" + esc(MC.getBase()) + "</span></div>" +
       '<p class="hint">' + esc(t("login.baseHint")) + "</p></div>" +
       '<div class="auth-opts">' +
       '<label class="check"><input type="checkbox" id="auth-remember"><span>' + esc(t("login.remember")) + "</span></label>" +
@@ -288,8 +288,8 @@
     overlay.hidden = false;
     overlay.setAttribute("aria-hidden", "false");
     requestAnimationFrame(() => overlay.classList.add("show"));
-    const baseInput = overlay.querySelector("#auth-base");
-    if (baseInput) baseInput.value = MC.getBase();
+    const baseFixed = overlay.querySelector("#auth-base-fixed span");
+    if (baseFixed) baseFixed.textContent = MC.getBase();
     const emailInput = overlay.querySelector("#auth-email");
     const passInput = overlay.querySelector("#auth-password");
     const savedEmail = opts.email || currentEmail() || ls.getRaw("mchub.loginEmail", "");
@@ -403,7 +403,6 @@
     const email = (overlay.querySelector("#auth-email").value || "").trim();
     const password = overlay.querySelector("#auth-password").value || "";
     const username = (overlay.querySelector("#auth-username").value || "").trim();
-    const baseVal = (overlay.querySelector("#auth-base").value || "").trim();
     const remember = overlay.querySelector("#auth-remember").checked;
     const auto = overlay.querySelector("#auth-auto").checked;
     msg("");
@@ -432,7 +431,6 @@
     }
     setBusy(true);
     try {
-      MC.setBase(baseVal);
       let res;
       if (mode === "register") {
         res = await api("/api/auth/register", { method: "POST", body: { username: username, email: email, password: password }, noAuth: true, timeout: 15000 });

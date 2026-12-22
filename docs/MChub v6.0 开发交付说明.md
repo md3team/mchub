@@ -198,3 +198,29 @@
 - 本机历代版本归档：`D:\Users\LHJ20\Desktop\MChub 历代版本\`（自 v6.2 起，包含 v6.2 / v6.3）。
 - **v6.3 发布结果（2026-12-21）**：`main` 分支首发提交 `a1164a2`（139 个源码/文档文件，已排除构建产物与本地数据；随后为交付说明与发布脚本的少量同步提交，以 `git log` 为准）；标签 `v6.3` 指向最新 `main`；Release <https://github.com/md3team/mchub/releases/tag/v6.3>，资产：`MChubWeb.v6.3.exe`（124,598,729 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。首次 push 因账号 `lhj1234-al` 仅有 pull 权限被 GitHub 403 拒绝；组织为账号开通 Write/Admin 后重试成功。
 - 注意事项：GitHub Release 资产名中的空格会被平台替换成点号（如 `MChubWeb.v6.3.exe`）；推送时若 `git` 使用 MinGit 自带的 git-credential-manager 会挂起，需保证 `credential.helper` 为 `store`（凭据在 `%USERPROFILE%\.git-credentials`）；经本机 Steam++ 加速器的 hosts 映射（github 域名 → 127.0.0.1）时需 `http.schannelCheckRevoke=false`（已写入仓库本地 git 配置）。
+
+## 12. v6.4 更新（2026-12-22）：锁定 MChub 官方服务器
+
+按用户要求「让 MChub 只能连接我们的服务器」：客户端（Web 前端 + WebView2 桌面壳）不再允许连接任何非官方服务器，普通用户无任何入口修改服务器地址。
+
+- **锁定目标**：官方服务器 `http://189.24.77.6:8099`（桌面壳 `ServerConfig.OfficialOrigin` 与前端 `LOCKED_BASE` 一致）。
+- **前端（`backend/MChub.Server/wwwroot/`）**：
+  - `js/core.js`：新增 `LOCKED_BASE`（优先 `location.origin`，非 http(s) 时回退官方地址）；`getBase()` 恒返回官方地址；`setBase()` 忽略参数、清除 `localStorage["mchub.base"]`；`apiUrl(path)` 恒返回同源相对路径；启动时清除旧的 `mchub.base` 覆盖；`APP_VERSION = "v6.4"`。
+  - `js/app.js`：登录浮层的「服务器地址」输入框替换为只读展示 `#auth-base-fixed`（带绿点状态与说明文字），提交时不再调用 `setBase`。
+  - 四语词典：`i18n.js` 中文、`lang/en-a.js`、`lang/fr-a.js`、`lang/ru-a.js` 新增 `login.baseHint`（「已锁定为 MChub 官方服务器，无法修改。」及译文）；删除 `login.basePlaceholder`；`err.network` 文案改为不提示检查服务器地址。
+  - `style.css`：追加 `.auth-server-fixed` 只读服务器展示样式。
+- **桌面壳（`src/MChub.Desktop/`）**：
+  - `ServerConfig.cs`：新增 `OfficialOrigin` / `OfficialServerUrl` / `IsOfficialUri(Uri)`；`ServerUrl` 的 setter 忽略任何外部写入（旧 `config.json` 中的自定义 ServerUrl 在加载时被忽略，保存时写回官方）；`HomeUri()` 固定返回官方地址。
+  - `MainForm.cs`：`NavigationStarting` 拦截一切非官方来源的导航（仅放行官方源与 `about:blank`）；`NewWindowRequested` 中官方链接在应用内打开、其它 http(s) 链接交给系统浏览器、其它 scheme 忽略；`NavigateTo` 仅允许官方源；删除 `ChangeServerAddress()` 方法；删除仅用于服务器地址修改的 `PromptForm.cs`。
+- **发布脚本**：`_setup\publish-release.ps1` 兼容当前归档目录名（桌面 `MChub` 文件夹，内含 `versions.json` 时直接作为归档目录；否则回退新建 `MChub 历代版本`）；`-Publish` 停止壳后清理残留的 `msedgewebview2.exe`（命令行含 `MChubDesktop`）进程，避免强制结束壳后新壳白屏/停在 about:blank。
+- **构建与部署**：`dotnet build src/MChub.Desktop/MChub.Desktop.csproj -c Release` 0 错误（仅既有 WindowsBase MSB3277 警告）；`node --check` 校验全部改动的 JS 通过；`_setup\deploy-wwwroot.ps1` 已部署到 `189.24.77.6:8099`（公网 `core.js` 已是 v6.4）；`_setup\publish-release.ps1 -Publish` 已发布并归档 `MChubWeb v6.4.exe`（124,598,729 字节，sha256 `ab894a51a33bf711c4193af076742057be412ee3582ecbc0d8f0dd2a72f69994`）。
+- **验证（桌面壳实测）**：
+  - 把 `%LOCALAPPDATA%\MChubDesktop\config.json` 的 `ServerUrl` 篡改为 `http://127.0.0.1:9/` 后启动新壳：壳内 `location.origin` 与 `MC.getBase()` 仍为 `http://189.24.77.6:8099`，CDP 页面目标为官方地址，窗口标题「MChub · 启动」；关闭后 `config.json` 已被写回 `"ServerUrl": "http://189.24.77.6:8099/"`。
+  - `MC.setBase("http://evil.example/")` 返回官方地址，`localStorage.mchub.base` 保持为空；预先写入 `localStorage["mchub.base"]="http://evil.example"` 后刷新页面 → 值被清除，`MC.getBase()` 仍为官方地址。
+  - 在壳内 `location.href="http://example.com/"` 被拦截，3 秒后 CDP 目标仍为 `http://189.24.77.6:8099/`；同源 `#/download/vanilla` 跳转正常（标题变为「MChub · 原版游戏」）。
+  - 登录浮层截图：`_setup/v6.4-login-locked.png`（只读服务器 `http://189.24.77.6:8099` +「已锁定为 MChub 官方服务器，无法修改。」）；用测试账号 `deploy1@test.com` 在锁定地址下登录成功（`_setup/v6.4-loggedin.png`，侧栏显示 deploy1）；随后已退出登录。
+  - 截图：`_setup/v6.4-login-locked.png`、`_setup/v6.4-loggedin.png`、`_setup/v6.4-final-desktop.png`（正常重启后 v6.4 启动页）。
+- **改动文件**：`wwwroot/js/core.js`、`wwwroot/js/app.js`、`wwwroot/js/i18n.js`、`wwwroot/js/lang/{en-a,fr-a,ru-a}.js`、`wwwroot/style.css`、`src/MChub.Desktop/MainForm.cs`、`src/MChub.Desktop/ServerConfig.cs`、`src/MChub.Desktop/PromptForm.cs`（删除）、本交付说明。
+- **未改动**：`LocalBridge.cs`（桥命令不涉及服务器地址）、后端 API、`MC.setBase` 导出名仍保留（兼容旧调用，但行为为锁定）。
+- **归档位置更正**：历代版本归档目录现为 `D:\Users\LHJ20\Desktop\MChub`（即 `D:\Users\LHJ20\Desktop\mchub`，含 `MChubWeb v6.2.exe`、`MChubWeb v6.3.exe`、`MChubWeb v6.4.exe`、`README.txt`、`versions.json`）；本文第 9 节写的 `MChub 历代版本` 已改为兼容回退名。
+- **GitHub 发布**：见下方发布结果（源码、标签 `v6.4`、Release 资产）。

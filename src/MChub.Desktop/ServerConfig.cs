@@ -15,12 +15,27 @@ public sealed class ServerConfig
     public const string IsolationIsolated = "isolated";
     public const string IsolationShared = "shared";
 
+    /// <summary>MChub 官方服务器源（协议 + 主机 + 端口）。客户端只允许连接该地址，不接受任何覆盖。</summary>
+    public const string OfficialOrigin = "http://189.24.77.6:8099";
+
+    /// <summary>MChub 官方服务器首页地址。</summary>
+    public const string OfficialServerUrl = OfficialOrigin + "/";
+
     private static readonly string ConfigDirectory =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MChubDesktop");
 
     private static readonly string ConfigPath = Path.Combine(ConfigDirectory, "config.json");
 
-    public string ServerUrl { get; set; } = "http://189.24.77.6:8099/";
+    /// <summary>
+    /// 服务器地址：固定为 MChub 官方服务器。
+    /// 配置文件中残留的自定义地址在反序列化时会被忽略（setter 为空操作），保存时写回官方地址；
+    /// 不接受环境变量、命令行或页面覆盖。任何导航到非官方源的请求都会被主窗体拦截。
+    /// </summary>
+    public string ServerUrl
+    {
+        get => OfficialServerUrl;
+        set { /* 已锁定：忽略任何外部写入 */ }
+    }
 
     /// <summary>MChub 根目录（默认 G:\MChub）；其下会创建 mchub / minecraft / MD3。</summary>
     public string RootDir { get; set; } = DefaultRootDir;
@@ -151,5 +166,13 @@ public sealed class ServerConfig
         }
     }
 
-    public Uri HomeUri() => new(ServerUrl);
+    public Uri HomeUri() => new(OfficialServerUrl);
+
+    /// <summary>判断 URI 是否指向 MChub 官方服务器（http://189.24.77.6:8099）。</summary>
+    public static bool IsOfficialUri(Uri? uri)
+    {
+        if (uri is null || !uri.IsAbsoluteUri) return false;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return false;
+        return string.Equals(uri.GetLeftPart(UriPartial.Authority), OfficialOrigin, StringComparison.OrdinalIgnoreCase);
+    }
 }

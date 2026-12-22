@@ -1390,3 +1390,9 @@ body[data-route="start"] #page { max-width: none; height: 100%; padding: 14px 20
 .store-page-info { font-size: 12px; color: var(--muted); }
 .store-page-jump { display: inline-flex; align-items: center; gap: 6px; }
 .store-page-jump input { width: 64px; height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-solid); color: var(--text); font: inherit; font-size: 12px; text-align: center; }
+
+/* v6.4 服务器地址锁定：只读展示官方服务器，不提供任何修改入口 */
+.auth-server-fixed { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: rgba(240, 246, 255, 0.9); color: var(--text); font-size: 13px; font-weight: 600; user-select: none; }
+.auth-server-fixed svg { color: var(--accent); flex: none; }
+.auth-server-fixed span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-server-fixed::after { content: ""; margin-left: auto; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14); }

@@ -76,7 +76,7 @@ public sealed class MainForm : Form, IWindowController
 
         Controls.Add(_web);
 
-        _web.NavigationStarting += (_, _) => { /* 加载状态由页面自行展示 */ };
+        _web.NavigationStarting += OnWebViewNavigationStarting;
         _web.NavigationCompleted += (_, _) => { /* 页面自行展示加载失败 */ };
         _web.CoreWebView2InitializationCompleted += OnWebViewInitialized;
         Load += async (_, _) => await InitializeWebViewAsync();
@@ -323,11 +323,7 @@ public sealed class MainForm : Form, IWindowController
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDefaultContextMenusEnabled = true;
         _bridge = new LocalBridge(_web, _config, this);
-        core.NewWindowRequested += (_, args) =>
-        {
-            args.Handled = true;
-            try { _web.Source = new Uri(args.Uri); } catch { }
-        };
+        core.NewWindowRequested += OnNewWindowRequested;
         core.DocumentTitleChanged += (_, _) =>
         {
             var title = core.DocumentTitle;
@@ -342,7 +338,44 @@ public sealed class MainForm : Form, IWindowController
     private void NavigateTo(Uri uri)
     {
         if (!_webReady) return;
-        _web.Source = uri;
+        // 服务器地址锁定：只允许官方服务器；其它任何地址（配置残留、页面脚本等）一律回退到官方首页
+        _web.Source = ServerConfig.IsOfficialUri(uri) ? uri : _config.HomeUri();
+    }
+
+    /// <summary>只允许加载 MChub 官方服务器（以及初始 about:blank）；其它地址一律取消导航。</summary>
+    private void OnWebViewNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+    {
+        if (IsAllowedNavigation(e.Uri)) return;
+        e.Cancel = true;
+    }
+
+    private static bool IsAllowedNavigation(string? target)
+    {
+        if (string.IsNullOrWhiteSpace(target)) return false;
+        if (string.Equals(target, "about:blank", StringComparison.OrdinalIgnoreCase)) return true;
+        return Uri.TryCreate(target, UriKind.Absolute, out var uri) && ServerConfig.IsOfficialUri(uri);
+    }
+
+    /// <summary>新窗口请求：官方服务器内地址在主窗口打开；其它 http(s) 链接交给系统浏览器，绝不由 MChub 窗口加载。</summary>
+    private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs args)
+    {
+        args.Handled = true;
+        if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var uri)) return;
+        if (ServerConfig.IsOfficialUri(uri))
+        {
+            NavigateTo(uri);
+            return;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            // 外部浏览器启动失败不影响主窗口
+        }
     }
 
     private void NavigateHome() => NavigateTo(_config.HomeUri());
@@ -365,26 +398,6 @@ public sealed class MainForm : Form, IWindowController
     private void OpenDevTools()
     {
         if (_webReady) _web.CoreWebView2.OpenDevToolsWindow();
-    }
-
-    // 以下为原菜单能力，保留在代码里（无 UI 入口）；服务器地址由登录页/配置文件设置。
-
-    private void ChangeServerAddress()
-    {
-        var input = PromptForm.Show(this, "服务器地址", "输入 MChub 服务器地址（含 http:// 或 https://）：", _config.ServerUrl);
-        if (string.IsNullOrWhiteSpace(input)) return;
-
-        if (!Uri.TryCreate(input.Trim(), UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            MessageBox.Show(this, "地址格式不正确，需要 http:// 或 https:// 开头。", "MChub",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-
-        _config.ServerUrl = uri.ToString();
-        _config.Save();
-        NavigateTo(uri);
     }
 
     private void ChoosePcl()
