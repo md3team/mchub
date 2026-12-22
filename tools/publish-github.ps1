@@ -184,7 +184,12 @@ $releaseId = [long]$release.id
 Write-Host "=== 5/5 上传资产 ==="
 $assets = @()
 $exe = Join-Path $Root "mchub\MChubWeb.exe"
-if (Test-Path -LiteralPath $exe) { $assets += @{ path = $exe; name = "MChubWeb $tag.exe" } }
+if (Test-Path -LiteralPath $exe) {
+    # 正在运行的 MChubWeb.exe 会被占用（PowerShell 5.1 的 Invoke-WebRequest -InFile 打不开），先复制到临时文件再上传
+    $uploadExe = Join-Path $env:TEMP ("MChubWeb " + $tag + ".exe")
+    Copy-Item -LiteralPath $exe -Destination $uploadExe -Force
+    $assets += @{ path = $uploadExe; name = "MChubWeb $tag.exe" }
+}
 $pdfs = @(
     (Join-Path $Root "docs\MChub 开发需求文档 v5.0.pdf"),
     (Join-Path $Root "docs\MChub 需求笔记原文 v5.4.pdf")
