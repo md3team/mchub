@@ -223,4 +223,5 @@
 - **改动文件**：`wwwroot/js/core.js`、`wwwroot/js/app.js`、`wwwroot/js/i18n.js`、`wwwroot/js/lang/{en-a,fr-a,ru-a}.js`、`wwwroot/style.css`、`src/MChub.Desktop/MainForm.cs`、`src/MChub.Desktop/ServerConfig.cs`、`src/MChub.Desktop/PromptForm.cs`（删除）、本交付说明。
 - **未改动**：`LocalBridge.cs`（桥命令不涉及服务器地址）、后端 API、`MC.setBase` 导出名仍保留（兼容旧调用，但行为为锁定）。
 - **归档位置更正**：历代版本归档目录现为 `D:\Users\LHJ20\Desktop\MChub`（即 `D:\Users\LHJ20\Desktop\mchub`，含 `MChubWeb v6.2.exe`、`MChubWeb v6.3.exe`、`MChubWeb v6.4.exe`、`README.txt`、`versions.json`）；本文第 9 节写的 `MChub 历代版本` 已改为兼容回退名。
-- **GitHub 发布**：见下方发布结果（源码、标签 `v6.4`、Release 资产）。
+- **GitHub 发布结果（2026-12-22）**：`main` 提交 `8080ab2`（锁定官方服务器 + 后端文档）与 `90f5bbc`（发布脚本修复：上传运行中 exe 先复制到临时文件、恢复脚本 UTF-8 BOM）；标签 `v6.4` 指向最新 `main`；Release <https://github.com/md3team/mchub/releases/tag/v6.4>，资产：`MChubWeb.v6.4.exe`（124,598,729 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。其余归档文件：`D:\Users\LHJ20\Desktop\MChub\MChubWeb v6.4.exe` 与 `versions.json`。
+- **说明**：`_setup\publish-release.ps1` 修改后需保持 UTF-8 BOM（Windows PowerShell 5.1 读取含中文的无 BOM 脚本会乱码报语法错误）；`tools\publish-github.ps1` 同理，已恢复 BOM。
