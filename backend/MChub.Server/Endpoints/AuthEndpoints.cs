@@ -70,6 +70,7 @@ public static class AuthEndpoints
 
             user.LastSeenAt = DateTimeOffset.UtcNow;
             SupportConfig.EnsureSupport(user, support.Usernames);
+            DailyExp.Grant(db, user);
             await db.SaveChangesAsync();
             return Results.Ok(await IssueAsync(user, db, jwt));
         });
@@ -90,6 +91,7 @@ public static class AuthEndpoints
 
             db.RefreshTokens.Remove(token);
             SupportConfig.EnsureSupport(user, support.Usernames);
+            DailyExp.Grant(db, user);
             return Results.Ok(await IssueAsync(user, db, jwt));
         });
 
@@ -106,7 +108,13 @@ public static class AuthEndpoints
                 return Results.Unauthorized();
             }
 
-            if (SupportConfig.EnsureSupport(user, support.Usernames))
+            var changed = SupportConfig.EnsureSupport(user, support.Usernames);
+            if (DailyExp.Grant(db, user))
+            {
+                changed = true;
+            }
+
+            if (changed)
             {
                 await db.SaveChangesAsync();
             }

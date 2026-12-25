@@ -31,6 +31,9 @@ public sealed class User
 
     /// <summary>注册时的客户端 IP（用于隐藏分同 IP 账号数扣减）。</summary>
     public string? RegisterIp { get; set; }
+
+    /// <summary>上次发放每日登录经验的日期（UTC+8，yyyy-MM-dd）；每日首次登录自动 +10 / Support +15。</summary>
+    public string? LastExpGrantDate { get; set; }
 }
 
 public sealed class RefreshToken
@@ -167,7 +170,23 @@ public sealed class Term
 
     public bool Official { get; set; } = true;
 
+    /// <summary>标签（v7.0）：空 = 普通；religion = 宗教；folk = 民俗。管理员可维护。</summary>
+    public string Tag { get; set; } = string.Empty;
+
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>离线账号头像（v7.0）：按「平台账号 + 离线用户名」分别保存。</summary>
+public sealed class OfflineAvatar
+{
+    public Guid UserId { get; set; }
+
+    public string OfflineName { get; set; } = string.Empty;
+
+    /// <summary>头像地址，例如 /offline-avatars/xxx/yyy.png。</summary>
+    public string Url { get; set; } = string.Empty;
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
 /// <summary>用户投稿的标语；Status = pending / approved / rejected。</summary>

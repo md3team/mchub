@@ -287,6 +287,7 @@ public static class MeEndpoints
             var downloadSpeedLimitKb = current.DownloadSpeedLimitKb;
             var memoryGb = current.MemoryGb;
             var signature = current.Signature;
+            var showReligionTerms = current.ShowReligionTerms;
 
             if (request.Language is not null)
             {
@@ -372,6 +373,11 @@ public static class MeEndpoints
                 }
             }
 
+            if (request.ShowReligionTerms is not null)
+            {
+                showReligionTerms = request.ShowReligionTerms.Value;
+            }
+
             // 非 Support 只允许免费配色集合与空签名
             if (!user.IsSupport)
             {
@@ -388,7 +394,8 @@ public static class MeEndpoints
                 versionIsolation,
                 downloadSpeedLimitKb,
                 memoryGb,
-                signature);
+                signature,
+                showReligionTerms);
             user.SettingsJson = JsonSerializer.Serialize(updated, SettingsJsonOptions);
             await db.SaveChangesAsync();
             return Results.Ok(Effective(updated, user.IsSupport));
@@ -420,7 +427,7 @@ public static class MeEndpoints
     }
 
     private static SettingsDto DefaultSettings()
-        => new("zh-CN", DefaultTheme, "default", true, false, "isolated", 0, 4, string.Empty);
+        => new("zh-CN", DefaultTheme, "default", true, false, "isolated", 0, 4, string.Empty, false);
 
     private static SettingsDto Sanitize(SettingsDto settings)
     {
@@ -455,7 +462,8 @@ public static class MeEndpoints
             versionIsolation,
             limit,
             memory,
-            signature);
+            signature,
+            settings.ShowReligionTerms);
     }
 
     private static SettingsDto Effective(SettingsDto settings, bool isSupport)

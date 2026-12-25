@@ -18,7 +18,7 @@ public static class TermEndpoints
     {
         // GET /api/terms/random?category=auto|daily|festival|all
         // 契约外可选 date=YYYY-MM-DD：按指定日期取节日（便于校验农历与测试）。
-        app.MapGet("/api/terms/random", async (string? category, string? date, AppDbContext db) =>
+        app.MapGet("/api/terms/random", async (string? category, string? date, string? includeReligion, AppDbContext db) =>
         {
             var mode = string.IsNullOrWhiteSpace(category) ? "auto" : category.Trim().ToLowerInvariant();
             if (mode is not ("auto" or "daily" or "festival" or "all"))
@@ -44,6 +44,14 @@ public static class TermEndpoints
 
             var festival = LunarCalendar.GetPrimaryFestival(day.Year, day.Month, day.Day);
             var terms = await db.Terms.Where(t => t.Active).ToListAsync();
+            var withReligion = includeReligion is not null
+                && (includeReligion.Equals("true", StringComparison.OrdinalIgnoreCase) || includeReligion == "1");
+            if (!withReligion)
+            {
+                // v7.0：默认不显示宗教类标语（由客户端“显示宗教/民俗类标语”开关决定是否带 includeReligion=true）
+                terms = terms.Where(t => !string.Equals(t.Tag, "religion", StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
             var dailyTerms = terms.Where(t => t.Category == "daily").ToList();
             var festivalTerms = terms.Where(t => t.Category == "festival").ToList();
             var todayFestivalTerms = festival is null
@@ -78,7 +86,10 @@ public static class TermEndpoints
                 picked.Id,
                 picked.Text,
                 picked.Category,
-                picked.Category == "festival" ? picked.FestivalName : null));
+                picked.Category == "festival" ? picked.FestivalName : null,
+                picked.Tag,
+                picked.Weight,
+                picked.Active));
         });
 
         // POST /api/terms/submissions（需登录）

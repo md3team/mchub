@@ -225,3 +225,38 @@
 - **归档位置更正**：历代版本归档目录现为 `D:\Users\LHJ20\Desktop\MChub`（即 `D:\Users\LHJ20\Desktop\mchub`，含 `MChubWeb v6.2.exe`、`MChubWeb v6.3.exe`、`MChubWeb v6.4.exe`、`README.txt`、`versions.json`）；本文第 9 节写的 `MChub 历代版本` 已改为兼容回退名。
 - **GitHub 发布结果（2026-12-22）**：`main` 提交 `8080ab2`（锁定官方服务器 + 后端文档）与 `90f5bbc`（发布脚本修复：上传运行中 exe 先复制到临时文件、恢复脚本 UTF-8 BOM）；标签 `v6.4` 指向最新 `main`；Release <https://github.com/md3team/mchub/releases/tag/v6.4>，资产：`MChubWeb.v6.4.exe`（124,598,729 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。其余归档文件：`D:\Users\LHJ20\Desktop\MChub\MChubWeb v6.4.exe` 与 `versions.json`。
 - **说明**：`_setup\publish-release.ps1` 修改后需保持 UTF-8 BOM（Windows PowerShell 5.1 读取含中文的无 BOM 脚本会乱码报语法错误）；`tools\publish-github.ps1` 同理，已恢复 BOM。
+---
+
+## 13. v7.0 原生桌面版（2026-12-25）：全部界面改为 WinForms 原生，并修复 GitHub Issues #1/#2/#4/#5
+
+用户指令：GitHub Issues（<https://github.com/md3team/mchub/issues>，#3 家长控制暂不做）经 5 轮提问确认方案后，用户明确「软件不要网页内嵌套！」，项目从 WebView2 壳 + Web 前端整体切换为 **纯 WinForms 原生客户端**。
+
+### 13.1 架构变化
+- 新增 src/MChub.App/（程序集名 MChub，
+et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自包含单文件约 115.5 MB）。入口 Program.cs；MainForm.cs（无边框单窗口 + 自绘顶栏 + 自绘侧栏 + 页面路由缓存）；BridgeService.cs（由 src/MChub.Desktop/LocalBridge.cs 移植，与 WebView2 解耦，事件经 BridgeClient 派发）；BridgeClient.cs、AppState.cs（本地存储 / 账号 / 设置 / 收藏 / 整合包历史 / 每日登录经验 / 离线头像）、ApiClient、I18n.cs、Theme.cs（12 套主题色，蓝白为默认；5 张背景预设）、Ui.cs（自绘控件库）、AvatarPainter.cs、WidgetStore.cs（%LOCALAPPDATA%\MChubDesktop\widgets.json）、ShellParts.cs（TopBar/NavSidebar/ToastPanel/ConfirmDialog/InputDialog）、Pages/（StartPage、VanillaPage、VersionsPage、StorePage、RoomsPage、FriendsPage、ChannelPages、SettingsPage、ProfilePage、AboutPage、LoginDialog）。
+- 四语词典由前端 i18n.js + lang/*.js 抽取为 src/MChub.App/Resources/lang/{zh-CN,en-GB,en-US,ru,fr}.json（866 个原始键，v7.0 增补至约 1002 个键；非中文语言缺失键回退 zh-CN）。
+- 原生桌面壳默认 ServerUrl = http://189.24.77.6:8099/（沿用 v6.4 官方锁定逻辑，ServerConfig.cs 复制进 MChub.App）。
+- Web 版下线：后端只保留 API，/ 返回纯文本「MChub 原生客户端专用服务」；wwwroot 仅保留 vatars/、offline-avatars/ 头像目录，网页前端静态文件不再对外提供。
+
+### 13.2 后端（v7.0）改动
+- 新增：Services/AdminConfig.cs（管理员用户名 LuHongJian、Kuaite_15、HcYOYO，大小写不敏感）；Services/DailyExp.cs（每日首次登录经验：普通 +10、Support +15，User.LastExpGrantDate 按自然日防重复；登录/刷新/GET /api/me 触发）；Services/ImageDataHelper.cs（dataURL 图片解码与校验）；Endpoints/ProfileEndpoints.cs（GET/POST/DELETE /api/me/offline-avatars[/{name}]、GET /api/users/{username} 公开主页）；Endpoints/AdminEndpoints.cs（GET/POST/PUT/DELETE /api/admin/terms[/{id}]，管理员 401/403 校验；标语新增/编辑/删除，	ag = ""|"religion"|"folk"，weight 1..100，ctive）。
+- 修改：Entities.cs（User.LastExpGrantDate、Term.Tag、新实体 OfflineAvatar）；AppDbContext.cs；SchemaMigrator.cs（SQLite/PostgreSQL 兼容迁移：LastExpGrantDate、Terms.Tag、OfflineAvatars 表）；Contracts.cs（UserDto + CreatedAt/IsAdmin、SettingsDto.ShowReligionTerms、TermDto + Tag/Weight/Active、AdminTermRequest、OfflineAvatarRequest/Dto、PublicProfileDto）；AuthEndpoints.cs（登录/刷新发经验）；MeEndpoints.cs（showReligionTerms 设置读写）；TermEndpoints.cs（/api/terms/random 支持 includeReligion，/api/terms 过滤宗教/民俗类；TermDto 带 tag 等）；Program.cs（根路径提示文案、移除 UseDefaultFiles、映射新端点）。
+- 数据：3 个管理员账号通过 POST /api/auth/register 创建（凭据存 _setup\admin-accounts.txt，不入库；邮箱 <用户名小写>@mchub.local）；v7.0 部署到服务器 /opt/mchub（publish-linux 自包含 → tar → Posh-SSH 解压 → chmod +x → systemctl restart mchub-api），/api/health 200、根路径 200 纯文本、/api/admin/terms 对三名管理员 200、匿名 401、/api/users/LuHongJian 200、/api/terms/random 200。
+
+### 13.3 问题修复（Issues #1 #2 #4 #5）
+- **#1 离线账号默认头像**：移除固定 Steve SVG；原生版 AvatarPainter.DrawOfflineFace 按离线用户名哈希稳定生成像素脸（同名同脸）；设置 → 账号管理 → 「Minecraft 账号」卡片可改离线用户名、更换离线头像（选择本地图片，自动裁剪缩放 256×256 PNG 存 %LOCALAPPDATA%\MChubDesktop\offline-avatars\）、恢复默认头像。
+- **#2 去掉底部状态栏 + 个人主页**：原生版无 #statusbar 状态栏（v6.x 的 statusbar 及其内容不再存在）；新建独立「个人主页」页：GET /api/users/{username} 公开资料（头像、用户名、Lv. 等级、经验值、注册时间、Support 徽章、个性签名；自己看自己时可改头像/签名，签名仍仅 Support 可修改）；入口：启动页左下角账号菜单「个人主页」、侧栏账号菜单「个人主页」、个人主页页内「输入用户名查看主页」/「看自己的主页」。
+- **#4 宗教/民俗标语开关**：Terms.Tag 标注「宗教/民俗」（管理员可维护）；GET /api/terms/random 默认不返回 	ag=religion/folk 的标语；设置 → 标语管理 新增独立开关「显示宗教/民俗类标语」（默认关，随账号设置同步 showReligionTerms）；管理员可见「标语管理」区（新增/编辑/删除/标注标签）。
+- **#5 小组件去掉标题栏**：原生启动页小组件卡片不再显示常驻标题栏；悬停时右上角浮出「置顶 / 移除」小按钮，按住卡片拖动，右下角可缩放；标题/描述显示在卡片内容中（时钟/日期/收藏/整合包/社区新闻）。支持「+ 添加组件」「重置」，布局持久化。
+- 每日登录经验：普通 +10 EXP / Support +15 EXP，每日首次登录自动到账；不做升级公式和进度条（按用户确认）。
+- 原生版功能：启动页（自定义小组件画布 + 账号区 + 版本选择/版本管理 + 启动/下载按钮）、下载（原版游戏按主版本分组展开 + 分类筛选/搜索/刷新、版本管理、光影包、整合包、MOD/数据包，含分页/跳页/刷新/未安装版本可直接下载）、联机房间、邮箱/贴吧（占位）、好友与私聊（已登录时可用）、交友广场（占位）、设置 13 项、关于页、登录/注册（锁定官方服务器地址）。
+
+### 13.4 验证（2026-12-25 本机）
+- 编译：dotnet build src/MChub.App/MChub.App.csproj -c Release → 0 错误；dotnet publish ... -r win-x64 --self-contained true -p:PublishSingleFile=true → dist\MChub\MChub.exe（115,529,834 bytes）。后端 Release 构建 0 错误 0 警告。
+- 原生界面实测（截图存 _setup/v7-*.png）：启动页（时钟/日期小组件、账号行、版本选择、启动按钮）、版本管理、原版游戏（分组 26.4/1.21/1.20…，展开 1.21 显示 58 个版本）、光影包（共 1150 条，24 卡片/页）、联机房间（未登录提示）、好友与私聊（登录前后）、邮箱/贴吧/交友广场占位页、设置·账号管理（13 项分类 + 离线账号卡片）、设置·关于、登录对话框（锁定服务器地址只读）、个人主页（deploy1，经验值 10 EXP，随机像素头像）。
+- 登录联调：POST /api/auth/login 200；原生登录对话框填 deploy1@test.com / Passw0rd! 登录成功，侧栏显示账号，GET /api/me 经验值 +10。
+
+### 13.5 发布与归档
+- 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 b06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；ersions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
+- _setup/publish-release.ps1 与 	ools/publish-github.ps1 已适配 v7.0（MChub.exe / MChub.App / 资产名 MChub.v7.0.exe）。
+- GitHub 发布结果：见下。

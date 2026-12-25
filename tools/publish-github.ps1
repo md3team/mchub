@@ -166,7 +166,7 @@ if ($NotesFile) {
 $Message
 
 - 源码：``main`` @ ``$sha``
-- 桌面程序：``MChubWeb $tag.exe``（Windows x64，自包含单文件，无需另装 .NET）
+- 桌面程序：``MChub $tag.exe``（Windows x64 原生版，自包含单文件，无需另装 .NET）
 - 需求文档：``MChub 开发需求文档 v5.0.pdf`` / ``MChub 需求笔记原文 v5.4.pdf``
 - 本地历代版本归档：发布脚本已自动把旧版 exe 放入桌面 ``MChub 历代版本`` 文件夹
 "@
@@ -183,12 +183,12 @@ $releaseId = [long]$release.id
 
 Write-Host "=== 5/5 上传资产 ==="
 $assets = @()
-$exe = Join-Path $Root "mchub\MChubWeb.exe"
+$exe = Join-Path $Root "mchub\MChub.exe"
 if (Test-Path -LiteralPath $exe) {
     # 正在运行的 MChubWeb.exe 会被占用（PowerShell 5.1 的 Invoke-WebRequest -InFile 打不开），先复制到临时文件再上传
-    $uploadExe = Join-Path $env:TEMP ("MChubWeb " + $tag + ".exe")
+    $uploadExe = Join-Path $env:TEMP ("MChub " + $tag + ".exe")
     Copy-Item -LiteralPath $exe -Destination $uploadExe -Force
-    $assets += @{ path = $uploadExe; name = "MChubWeb $tag.exe" }
+    $assets += @{ path = $uploadExe; name = "MChub $tag.exe" }
 }
 $pdfs = @(
     (Join-Path $Root "docs\MChub 开发需求文档 v5.0.pdf"),

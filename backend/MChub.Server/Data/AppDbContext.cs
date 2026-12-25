@@ -28,6 +28,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<UserFavorite> UserFavorites => Set<UserFavorite>();
 
+    public DbSet<OfflineAvatar> OfflineAvatars => Set<OfflineAvatar>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -70,6 +72,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         modelBuilder.Entity<UserFavorite>(entity =>
         {
             entity.HasKey(f => f.UserId);
+        });
+
+        modelBuilder.Entity<OfflineAvatar>(entity =>
+        {
+            entity.HasKey(a => new { a.UserId, a.OfflineName });
+            entity.Property(a => a.OfflineName).HasMaxLength(32);
+            entity.Property(a => a.Url).HasMaxLength(512);
         });
 
         modelBuilder.Entity<RefreshToken>(entity =>

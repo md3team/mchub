@@ -43,9 +43,7 @@ using (var scope = app.Services.CreateScope())
     SchemaMigrator.MigrateAndSeed(db, app.Logger);
 }
 
-// 前端静态页面（wwwroot/index.html），与后端同源，无需 CORS。
-// 统一 no-cache（配合 ETag / Last-Modified）：页面、脚本、图标更新后客户端会立刻重新验证，不会继续用旧缓存。
-app.UseDefaultFiles();
+// v7.0：Web 版已下线，后端只保留 API（根路径提示）；仍托管 wwwroot 下的头像文件（/avatars、/offline-avatars）。
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
@@ -53,6 +51,8 @@ app.UseStaticFiles(new StaticFileOptions
         ctx.Context.Response.Headers.CacheControl = "no-cache";
     },
 });
+
+app.MapGet("/", () => Results.Text("MChub 原生客户端专用服务", "text/plain; charset=utf-8"));
 
 app.Use(async (context, next) =>
 {
@@ -85,5 +85,7 @@ app.MapHiddenScoreEndpoints();
 app.MapTermEndpoints();
 app.MapModrinthEndpoints();
 app.MapFavoritesEndpoints();
+app.MapProfileEndpoints();
+app.MapAdminEndpoints();
 
 app.Run();

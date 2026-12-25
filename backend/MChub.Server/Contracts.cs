@@ -9,7 +9,7 @@ public sealed record LoginRequest(string Email, string Password);
 
 public sealed record RefreshRequest(string RefreshToken);
 
-public sealed record UserDto(Guid Id, string Email, string Username, int Level, int Experience, bool IsSupport, string? AvatarUrl)
+public sealed record UserDto(Guid Id, string Email, string Username, int Level, int Experience, bool IsSupport, string? AvatarUrl, DateTimeOffset CreatedAt, bool IsAdmin = false)
 {
     public static UserDto From(User user)
         => new(
@@ -19,7 +19,9 @@ public sealed record UserDto(Guid Id, string Email, string Username, int Level, 
             user.Level,
             user.Experience,
             user.IsSupport,
-            string.IsNullOrEmpty(user.AvatarUrl) ? null : user.AvatarUrl);
+            string.IsNullOrEmpty(user.AvatarUrl) ? null : user.AvatarUrl,
+            user.CreatedAt,
+            MChub.Server.Services.AdminConfig.IsAdmin(user));
 }
 
 public sealed record AuthResponse(string AccessToken, string RefreshToken, UserDto User);
@@ -61,7 +63,8 @@ public sealed record SettingsDto(
     string VersionIsolation,
     int DownloadSpeedLimitKb,
     double MemoryGb,
-    string Signature);
+    string Signature,
+    bool ShowReligionTerms = false);
 
 public sealed record SettingsUpdate(
     string? Language,
@@ -72,10 +75,39 @@ public sealed record SettingsUpdate(
     string? VersionIsolation,
     int? DownloadSpeedLimitKb,
     double? MemoryGb,
-    string? Signature);
+    string? Signature,
+    bool? ShowReligionTerms = null);
 
 public sealed record TermDto(
     Guid Id,
     string Text,
     string Category,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FestivalName);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FestivalName,
+    string Tag = "",
+    int Weight = 1,
+    bool Active = true);
+
+// ---------- v7.0 新增：管理员标语维护 / 离线头像 / 公开个人主页 ----------
+
+public sealed record AdminTermRequest(
+    string? Text,
+    string? Category,
+    string? FestivalName,
+    string? Tag,
+    int? Weight,
+    bool? Active);
+
+public sealed record OfflineAvatarRequest(string? DataUrl);
+
+public sealed record OfflineAvatarDto(string OfflineName, string Url);
+
+public sealed record PublicProfileDto(
+    Guid Id,
+    string Username,
+    int Level,
+    int Experience,
+    bool IsSupport,
+    string? AvatarUrl,
+    string Signature,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<OfflineAvatarDto> OfflineAvatars);
