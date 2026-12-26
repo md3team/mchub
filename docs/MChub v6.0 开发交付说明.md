@@ -236,17 +236,17 @@
 et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自包含单文件约 115.5 MB）。入口 Program.cs；MainForm.cs（无边框单窗口 + 自绘顶栏 + 自绘侧栏 + 页面路由缓存）；BridgeService.cs（由 src/MChub.Desktop/LocalBridge.cs 移植，与 WebView2 解耦，事件经 BridgeClient 派发）；BridgeClient.cs、AppState.cs（本地存储 / 账号 / 设置 / 收藏 / 整合包历史 / 每日登录经验 / 离线头像）、ApiClient、I18n.cs、Theme.cs（12 套主题色，蓝白为默认；5 张背景预设）、Ui.cs（自绘控件库）、AvatarPainter.cs、WidgetStore.cs（%LOCALAPPDATA%\MChubDesktop\widgets.json）、ShellParts.cs（TopBar/NavSidebar/ToastPanel/ConfirmDialog/InputDialog）、Pages/（StartPage、VanillaPage、VersionsPage、StorePage、RoomsPage、FriendsPage、ChannelPages、SettingsPage、ProfilePage、AboutPage、LoginDialog）。
 - 四语词典由前端 i18n.js + lang/*.js 抽取为 src/MChub.App/Resources/lang/{zh-CN,en-GB,en-US,ru,fr}.json（866 个原始键，v7.0 增补至约 1002 个键；非中文语言缺失键回退 zh-CN）。
 - 原生桌面壳默认 ServerUrl = http://189.24.77.6:8099/（沿用 v6.4 官方锁定逻辑，ServerConfig.cs 复制进 MChub.App）。
-- Web 版下线：后端只保留 API，/ 返回纯文本「MChub 原生客户端专用服务」；wwwroot 仅保留 vatars/、offline-avatars/ 头像目录，网页前端静态文件不再对外提供。
+- Web 版下线：后端只保留 API，/ 返回纯文本「MChub 原生客户端专用服务」；wwwroot 仅保留 avatars/、offline-avatars/ 头像目录，网页前端静态文件不再对外提供。
 
 ### 13.2 后端（v7.0）改动
-- 新增：Services/AdminConfig.cs（管理员用户名 LuHongJian、Kuaite_15、HcYOYO，大小写不敏感）；Services/DailyExp.cs（每日首次登录经验：普通 +10、Support +15，User.LastExpGrantDate 按自然日防重复；登录/刷新/GET /api/me 触发）；Services/ImageDataHelper.cs（dataURL 图片解码与校验）；Endpoints/ProfileEndpoints.cs（GET/POST/DELETE /api/me/offline-avatars[/{name}]、GET /api/users/{username} 公开主页）；Endpoints/AdminEndpoints.cs（GET/POST/PUT/DELETE /api/admin/terms[/{id}]，管理员 401/403 校验；标语新增/编辑/删除，	ag = ""|"religion"|"folk"，weight 1..100，ctive）。
+- 新增：Services/AdminConfig.cs（管理员用户名 LuHongJian、Kuaite_15、HcYOYO，大小写不敏感）；Services/DailyExp.cs（每日首次登录经验：普通 +10、Support +15，User.LastExpGrantDate 按自然日防重复；登录/刷新/GET /api/me 触发）；Services/ImageDataHelper.cs（dataURL 图片解码与校验）；Endpoints/ProfileEndpoints.cs（GET/POST/DELETE /api/me/offline-avatars[/{name}]、GET /api/users/{username} 公开主页）；Endpoints/AdminEndpoints.cs（GET/POST/PUT/DELETE /api/admin/terms[/{id}]，管理员 401/403 校验；标语新增/编辑/删除，tag = ""|"religion"|"folk"，weight 1..100，active）。
 - 修改：Entities.cs（User.LastExpGrantDate、Term.Tag、新实体 OfflineAvatar）；AppDbContext.cs；SchemaMigrator.cs（SQLite/PostgreSQL 兼容迁移：LastExpGrantDate、Terms.Tag、OfflineAvatars 表）；Contracts.cs（UserDto + CreatedAt/IsAdmin、SettingsDto.ShowReligionTerms、TermDto + Tag/Weight/Active、AdminTermRequest、OfflineAvatarRequest/Dto、PublicProfileDto）；AuthEndpoints.cs（登录/刷新发经验）；MeEndpoints.cs（showReligionTerms 设置读写）；TermEndpoints.cs（/api/terms/random 支持 includeReligion，/api/terms 过滤宗教/民俗类；TermDto 带 tag 等）；Program.cs（根路径提示文案、移除 UseDefaultFiles、映射新端点）。
 - 数据：3 个管理员账号通过 POST /api/auth/register 创建（凭据存 _setup\admin-accounts.txt，不入库；邮箱 <用户名小写>@mchub.local）；v7.0 部署到服务器 /opt/mchub（publish-linux 自包含 → tar → Posh-SSH 解压 → chmod +x → systemctl restart mchub-api），/api/health 200、根路径 200 纯文本、/api/admin/terms 对三名管理员 200、匿名 401、/api/users/LuHongJian 200、/api/terms/random 200。
 
 ### 13.3 问题修复（Issues #1 #2 #4 #5）
 - **#1 离线账号默认头像**：移除固定 Steve SVG；原生版 AvatarPainter.DrawOfflineFace 按离线用户名哈希稳定生成像素脸（同名同脸）；设置 → 账号管理 → 「Minecraft 账号」卡片可改离线用户名、更换离线头像（选择本地图片，自动裁剪缩放 256×256 PNG 存 %LOCALAPPDATA%\MChubDesktop\offline-avatars\）、恢复默认头像。
 - **#2 去掉底部状态栏 + 个人主页**：原生版无 #statusbar 状态栏（v6.x 的 statusbar 及其内容不再存在）；新建独立「个人主页」页：GET /api/users/{username} 公开资料（头像、用户名、Lv. 等级、经验值、注册时间、Support 徽章、个性签名；自己看自己时可改头像/签名，签名仍仅 Support 可修改）；入口：启动页左下角账号菜单「个人主页」、侧栏账号菜单「个人主页」、个人主页页内「输入用户名查看主页」/「看自己的主页」。
-- **#4 宗教/民俗标语开关**：Terms.Tag 标注「宗教/民俗」（管理员可维护）；GET /api/terms/random 默认不返回 	ag=religion/folk 的标语；设置 → 标语管理 新增独立开关「显示宗教/民俗类标语」（默认关，随账号设置同步 showReligionTerms）；管理员可见「标语管理」区（新增/编辑/删除/标注标签）。
+- **#4 宗教/民俗标语开关**：Terms.Tag 标注「宗教/民俗」（管理员可维护）；GET /api/terms/random 默认不返回 tag=religion/folk 的标语；设置 → 标语管理 新增独立开关「显示宗教/民俗类标语」（默认关，随账号设置同步 showReligionTerms）；管理员可见「标语管理」区（新增/编辑/删除/标注标签）。
 - **#5 小组件去掉标题栏**：原生启动页小组件卡片不再显示常驻标题栏；悬停时右上角浮出「置顶 / 移除」小按钮，按住卡片拖动，右下角可缩放；标题/描述显示在卡片内容中（时钟/日期/收藏/整合包/社区新闻）。支持「+ 添加组件」「重置」，布局持久化。
 - 每日登录经验：普通 +10 EXP / Support +15 EXP，每日首次登录自动到账；不做升级公式和进度条（按用户确认）。
 - 原生版功能：启动页（自定义小组件画布 + 账号区 + 版本选择/版本管理 + 启动/下载按钮）、下载（原版游戏按主版本分组展开 + 分类筛选/搜索/刷新、版本管理、光影包、整合包、MOD/数据包，含分页/跳页/刷新/未安装版本可直接下载）、联机房间、邮箱/贴吧（占位）、好友与私聊（已登录时可用）、交友广场（占位）、设置 13 项、关于页、登录/注册（锁定官方服务器地址）。
@@ -257,8 +257,8 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 登录联调：POST /api/auth/login 200；原生登录对话框填 deploy1@test.com / Passw0rd! 登录成功，侧栏显示账号，GET /api/me 经验值 +10。
 
 ### 13.5 发布与归档
-- 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 b06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；ersions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
-- _setup/publish-release.ps1 与 	ools/publish-github.ps1 已适配 v7.0（MChub.exe / MChub.App / 资产名 MChub.v7.0.exe）。
+- 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 b06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；versions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
+- _setup/publish-release.ps1 与 tools/publish-github.ps1 已适配 v7.0（MChub.exe / MChub.App / 资产名 MChub.v7.0.exe）。
 - **GitHub 发布结果（2026-12-25）**：`main` 提交 `e2ce26c`（v7.0 原生版全部源码）；标签 `v7.0`；Release <https://github.com/md3team/mchub/releases/tag/v7.0>，资产：`MChub.v7.0.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。说明：发布脚本按 `wwwroot/js/core.js` 的 `APP_VERSION` 取 tag；v7.0 首次执行时因 `APP_VERSION` 仍为 v6.4 误改了 v6.4 标签/资产，已还原 v6.4 标签至 `cd5c4ed`、删除误传的 `MChub.v6.4.exe` 并恢复 v6.4 Release 说明；随后把 `APP_VERSION` 同步为 `v7.0`（原生版版本号写在 `MainForm.AppVersion`）。
 ---
 
@@ -266,19 +266,19 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 
 - 按用户要求把最小化与关闭按钮位置互换：顶栏右上角从左到右改为 **最小化 — 最大化/还原 — 关闭**（原为 关闭 — 最大化 — 最小化）；关闭按钮悬停红色高亮与白色图标同步移到最右按钮。
 - 改动：src/MChub.App/ShellParts.cs 的 TopBar.BtnRect 注释、OnMouseUp 点击分发（1=最小化、2=最大化、3=关闭）、OnPaint 的悬停底色/前景色/图标映射。
-- 版本号升至 v7.1：MainForm.AppVersion、ShellParts.TopBar.Version 默认值、AboutPage/SettingsPage 关于文案、MChub.App.csproj（7.1.0）、ackend/MChub.Server/wwwroot/js/core.js 的 APP_VERSION（发布脚本据此取 tag）。
-- 验证：dotnet build 0 错误；_setup/publish-release.ps1 -Publish 发布 dist\MChub\MChub.exe → G:\mchub\mchub\MChub.exe（115,529,834 bytes，sha256 0242d38be336b6d…），归档 D:\Users\LHJ20\Desktop\mchub\MChub v7.1.exe，ersions.json 记录 v7.1 为当前安装版；重启客户端后截图 _setup/v7.1-topbar.png 确认右上角为「— □ ×」。
+- 版本号升至 v7.1：MainForm.AppVersion、ShellParts.TopBar.Version 默认值、AboutPage/SettingsPage 关于文案、MChub.App.csproj（7.1.0）、backend/MChub.Server/wwwroot/js/core.js 的 APP_VERSION（发布脚本据此取 tag）。
+- 验证：dotnet build 0 错误；_setup/publish-release.ps1 -Publish 发布 dist\MChub\MChub.exe → G:\mchub\mchub\MChub.exe（115,529,834 bytes，sha256 f0242d38be336b6d…），归档 D:\Users\LHJ20\Desktop\mchub\MChub v7.1.exe，versions.json 记录 v7.1 为当前安装版；重启客户端后截图 _setup/v7.1-topbar.png 确认右上角为「— □ ×」。
 - **GitHub 发布结果（2026-12-26）**：`main` 提交 `4e55fb7`；标签 `v7.1`；Release <https://github.com/md3team/mchub/releases/tag/v7.1>，资产：`MChub.v7.1.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
 
 ---
 
 ## 15. v7.2（2026-12-26）：管理员管理站 + 客户端邮箱公告/通知
 
-- 管理站地址：https://189.24.77.6:8100/admin/（自签 10 年证书，SAN=IP:189.24.77.6，首次访问在浏览器确认继续）；仅管理员可登录（非管理员 403；登录失败限流：同一 IP 连续 10 次失败锁 15 分钟）。3 个管理员账号（LuHongJian / Kuaite_15 / HcYOYO，邮箱为 <用户名小写>@mchub.local，密码为随机强密码）只记录在内部文件 _setup/admin-accounts.txt，**不写入仓库**。管理站前端代码在 ackend/MChub.Server/admin/（index.html / admin.css / admin.js），蓝白风、仅中文。
+- 管理站地址：https://189.24.77.6:8100/admin/（自签 10 年证书，SAN=IP:189.24.77.6，首次访问在浏览器确认继续）；仅管理员可登录（非管理员 403；登录失败限流：同一 IP 连续 10 次失败锁 15 分钟）。3 个管理员账号（LuHongJian / Kuaite_15 / HcYOYO，邮箱为 <用户名小写>@mchub.local，密码为随机强密码）只记录在内部文件 _setup/admin-accounts.txt，**不写入仓库**。管理站前端代码在 backend/MChub.Server/admin/（index.html / admin.css / admin.js），蓝白风、仅中文。
 - 后端新增：Services/AccountGuard.cs、Services/AdminLoginLimiter.cs、AdminContracts.cs、Endpoints/AdminConsoleEndpoints.cs（管理站登录、用户列表/详情/搜索、封禁/解封、禁言/解除、Support 手动开通/取消（限时）、等级/经验调整、重置密码（随机 12 位）、软删除/恢复、好友列表查看、操作日志、举报处理（含封禁/禁言/通知举报人）、标语投稿审核通过/拒绝、房间列表/强制关闭、管理端隐藏分查看、审计日志）、Endpoints/AdminScoreEndpoints.cs（管理员加/减分、设定目标分数、调整记录）、Endpoints/AdminNotifyEndpoints.cs（Support 兑换码生成/列表/作废、系统公告发布/删除、用户通知列表/标为已读/全部已读、公开公告列表）。
-- 数据与安全：JWT 增加 	v（TokenVersion）；封禁/软删除/改密/重置密码后旧会话立即失效（中间件校验 TokenVersion、封禁、软删除）；禁言拦私聊与好友请求；隐藏分调整记录与审计日志入库；Support 到期自动失效，旧固定兑换码 mchub-md3-support 作废，只认新兑换码（一次性、可设兑换截止与 Support 时长）；SchemaMigrator 自动迁移新列/新表（Users 增 TokenVersion/IsBanned/BannedUntil/BanReason/IsMuted/MutedUntil/MuteReason/DeletedAt/SupportExpiresAt；新增 AdminAuditLogs / HiddenScoreAdjustments / SupportCodes / AppNotifications / Announcements 表；Reports/TermSubmissions/Rooms 增处理字段）。
+- 数据与安全：JWT 增加 tv（TokenVersion）；封禁/软删除/改密/重置密码后旧会话立即失效（中间件校验 TokenVersion、封禁、软删除）；禁言拦私聊与好友请求；隐藏分调整记录与审计日志入库；Support 到期自动失效，旧固定兑换码 mchub-md3-support 作废，只认新兑换码（一次性、可设兑换截止与 Support 时长）；SchemaMigrator 自动迁移新列/新表（Users 增 TokenVersion/IsBanned/BannedUntil/BanReason/IsMuted/MutedUntil/MuteReason/DeletedAt/SupportExpiresAt；新增 AdminAuditLogs / HiddenScoreAdjustments / SupportCodes / AppNotifications / Announcements 表；Reports/TermSubmissions/Rooms 增处理字段）。
 - 部署：管理站 8100 HTTPS（Kestrel 用 X509Certificate2.CreateFromPemFile(...).Export(Pkcs12) 后 UseHttps(cert)；Admin:Port/Admin:CertPath/Admin:KeyPath 可配置）；8099 继续只提供客户端 API + 根路径「MChub 原生客户端专用服务」，/admin 在 8099 返回 404；/admin/ 在 8100 返回管理页。服务器证书位于 /opt/mchub/certs/admin-console.crt|key（自签）；ufw 放行 8100/tcp。
 - 客户端（v7.2）：邮箱页改为真实「系统公告 + 我的通知」：GET /api/announcements（items）与 GET /api/notifications；支持「标为已读」「全部标为已读」，侧栏邮箱项显示未读小圆点（src/MChub.App/Pages/ChannelPages.cs）。版本号升至 v7.2（MainForm.AppVersion、ShellParts、AboutPage、SettingsPage、core.js APP_VERSION）。
 - 验证：本地 dotnet build 0 错误；_setup/deploy-v72.ps1 部署后 systemd mchub-api active、/api/health 200、根路径 200、8099 与 8100 均在监听；_setup/admin-api-test.py 63 项断言 55 PASS，其余 9 项为测试脚本断言口径问题（撤销码取错列表、设定分数 160 超上限 0~150、+15 在 150 封顶、201 被当失败、测试用户本身有两条通知所以未读为 1 等），产品行为核对符合设计；测试数据已清理并重启服务解除限流。
-- 客户端联调：v7.2 壳登录 deploy1 成功 → 邮箱页显示管理站发布的公告「MChub 原生版 v7.2 上线公告」（期间修复 ChannelPages.cs:69 公告 {items} 解析问题）；重新发布 G:\mchub\mchub\MChub.exe（115542122 bytes，sha256 $hash），归档 D:\Users\LHJ20\Desktop\MChub\MChub v7.2.exe，ersions.json 已更新。
-- **GitHub 发布结果（2026-12-26）**：main 提交见下；标签 7.2；Release <https://github.com/md3team/mchub/releases/tag/v7.2>。
+- 客户端联调：v7.2 壳登录 deploy1 成功 → 邮箱页显示管理站发布的公告「MChub 原生版 v7.2 上线公告」（期间修复 ChannelPages.cs:69 公告 {items} 解析问题）；重新发布 G:\mchub\mchub\MChub.exe（115,542,122 bytes，sha256 4c6979ae4a3bfb159fb91fe73dc468048bb3d7738a5317932b2d8f6b54899292），归档 D:\Users\LHJ20\Desktop\MChub\MChub v7.2.exe，versions.json 已更新。
+- **GitHub 发布结果（2026-12-26）**：main 提交 8457c3e（v7.2：管理员管理站 + 客户端邮箱公告通知，28 files changed，+4156/-30）；标签 v7.2（指向 8457c3e）；Release <https://github.com/md3team/mchub/releases/tag/v7.2>，资产：MChub.v7.2.exe（115,542,122 bytes）、MChub.v5.0.pdf、MChub.v5.4.pdf。
