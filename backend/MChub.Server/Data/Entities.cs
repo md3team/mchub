@@ -34,6 +34,31 @@ public sealed class User
 
     /// <summary>上次发放每日登录经验的日期（UTC+8，yyyy-MM-dd）；每日首次登录自动 +10 / Support +15。</summary>
     public string? LastExpGrantDate { get; set; }
+
+    // ---------- v7.2：管理员管理站 ----------
+
+    /// <summary>令牌版本：重置密码 / 封禁 / 注销时自增，使旧访问令牌立即失效（立即踢下线）。</summary>
+    public int TokenVersion { get; set; }
+
+    public bool IsBanned { get; set; }
+
+    /// <summary>封禁到期时间；为空表示永久封禁。</summary>
+    public DateTimeOffset? BannedUntil { get; set; }
+
+    public string? BanReason { get; set; }
+
+    public bool IsMuted { get; set; }
+
+    /// <summary>禁言到期时间；为空表示永久禁言。</summary>
+    public DateTimeOffset? MutedUntil { get; set; }
+
+    public string? MuteReason { get; set; }
+
+    /// <summary>软删除（注销）时间：保留用户名/邮箱不可再注册，对外显示“已注销”，不能登录。</summary>
+    public DateTimeOffset? DeletedAt { get; set; }
+
+    /// <summary>Support 到期时间；为空且 IsSupport=true 表示永久 Support。</summary>
+    public DateTimeOffset? SupportExpiresAt { get; set; }
 }
 
 public sealed class RefreshToken
@@ -93,6 +118,13 @@ public sealed class Report
     public string Status { get; set; } = "open";
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    // ---------- v7.2：举报处理 ----------
+    public string? HandleNote { get; set; }
+
+    public Guid? HandledByAdminId { get; set; }
+
+    public DateTimeOffset? HandledAt { get; set; }
 }
 
 /// <summary>联机房间；Mode = friend（仅好友）/ public（大厅公开）/ password（暗号）。</summary>
@@ -123,6 +155,13 @@ public sealed class Room
     public DateTimeOffset LastActiveAt { get; set; } = DateTimeOffset.UtcNow;
 
     public bool IsClosed { get; set; }
+
+    // ---------- v7.2：管理员强制关闭 ----------
+    public string? ClosedReason { get; set; }
+
+    public Guid? ClosedByAdminId { get; set; }
+
+    public DateTimeOffset? ClosedAt { get; set; }
 }
 
 public sealed class RoomMember
@@ -203,6 +242,13 @@ public sealed class TermSubmission
     public string Category { get; set; } = "daily";
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    // ---------- v7.2：管理员审核 ----------
+    public Guid? ReviewedByAdminId { get; set; }
+
+    public DateTimeOffset? ReviewedAt { get; set; }
+
+    public string? ReviewNote { get; set; }
 }
 
 /// <summary>好友设置（备注与标签）；UserId 视角，FriendUserId 是对方。</summary>
@@ -226,4 +272,119 @@ public sealed class UserFavorite
     public string DataJson { get; set; } = "{}";
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+// ======================= v7.2：管理员管理站新增表 =======================
+
+/// <summary>管理员操作日志（每次管理操作必须写一条）。</summary>
+public sealed class AdminAuditLog
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid AdminId { get; set; }
+
+    public string AdminName { get; set; } = string.Empty;
+
+    /// <summary>如 user.ban / user.unban / user.mute / user.unmute / user.reset-password / user.support / user.level / user.delete / user.restore / report.handle / room.close / score.adjust / term.submission.approve / term.submission.reject / support-code.generate / support-code.revoke / announcement.create / announcement.delete。</summary>
+    public string Action { get; set; } = string.Empty;
+
+    public string TargetType { get; set; } = string.Empty;
+
+    public string TargetId { get; set; } = string.Empty;
+
+    public string TargetName { get; set; } = string.Empty;
+
+    public string Reason { get; set; } = string.Empty;
+
+    public string? Detail { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>隐藏分管理员调整记录。</summary>
+public sealed class HiddenScoreAdjustment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid UserId { get; set; }
+
+    public Guid AdminId { get; set; }
+
+    public string AdminName { get; set; } = string.Empty;
+
+    /// <summary>delta = 加/减分；set = 直接设定目标分数。</summary>
+    public string Mode { get; set; } = "delta";
+
+    public int OldScore { get; set; }
+
+    public int NewScore { get; set; }
+
+    public int Delta { get; set; }
+
+    public string Reason { get; set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>Support 兑换码（一次性）。</summary>
+public sealed class SupportCode
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public string Code { get; set; } = string.Empty;
+
+    public string? Note { get; set; }
+
+    /// <summary>兑换后 Support 时长（天）；空 = 永久 Support。</summary>
+    public int? SupportDays { get; set; }
+
+    /// <summary>兑换截止时间（超过后不可再兑换）；空 = 不过期。</summary>
+    public DateTimeOffset? ExpiresAt { get; set; }
+
+    public Guid? UsedByUserId { get; set; }
+
+    public DateTimeOffset? UsedAt { get; set; }
+
+    public DateTimeOffset? RevokedAt { get; set; }
+
+    public Guid CreatedByAdminId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>站内通知（发给单个用户，例如举报处理结果）。</summary>
+public sealed class AppNotification
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid UserId { get; set; }
+
+    /// <summary>report = 举报处理结果；system = 系统通知。</summary>
+    public string Type { get; set; } = "system";
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Body { get; set; } = string.Empty;
+
+    public string? RelatedId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? ReadAt { get; set; }
+}
+
+/// <summary>系统公告（广播给所有用户，客户端邮箱页显示）。</summary>
+public sealed class Announcement
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Body { get; set; } = string.Empty;
+
+    public Guid CreatedByAdminId { get; set; }
+
+    public string CreatedByName { get; set; } = string.Empty;
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

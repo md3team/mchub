@@ -68,8 +68,23 @@ public static class AuthEndpoints
                 return Results.Unauthorized();
             }
 
-            user.LastSeenAt = DateTimeOffset.UtcNow;
-            SupportConfig.EnsureSupport(user, support.Usernames);
+            var now = DateTimeOffset.UtcNow;
+            if (AccountState.IsDeleted(user))
+            {
+                return Results.Json(new { error = "该账号已注销，无法登录。" }, statusCode: 403);
+            }
+
+            if (AccountState.IsBannedActive(user, now))
+            {
+                var remaining = AccountState.FormatRemaining(user.BannedUntil, now);
+                var reason = string.IsNullOrWhiteSpace(user.BanReason) ? "违反社区规范" : user.BanReason;
+                return Results.Json(
+                    new { error = $"该账号已被封禁：{reason}（剩余 {remaining}），封禁期间无法登录。" },
+                    statusCode: 403);
+            }
+
+            SupportLifecycle.Normalize(user, now);
+            user.LastSeenAt = now;
             DailyExp.Grant(db, user);
             await db.SaveChangesAsync();
             return Results.Ok(await IssueAsync(user, db, jwt));
@@ -84,13 +99,13 @@ public static class AuthEndpoints
             }
 
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == token.UserId);
-            if (user is null)
+            if (user is null || AccountState.IsDeleted(user) || AccountState.IsBannedActive(user, DateTimeOffset.UtcNow))
             {
                 return Results.Unauthorized();
             }
 
             db.RefreshTokens.Remove(token);
-            SupportConfig.EnsureSupport(user, support.Usernames);
+            SupportLifecycle.Normalize(user, DateTimeOffset.UtcNow);
             DailyExp.Grant(db, user);
             return Results.Ok(await IssueAsync(user, db, jwt));
         });
@@ -103,12 +118,12 @@ public static class AuthEndpoints
             }
 
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
-            if (user is null)
+            if (user is null || AccountState.IsDeleted(user) || AccountState.IsBannedActive(user, DateTimeOffset.UtcNow))
             {
                 return Results.Unauthorized();
             }
 
-            var changed = SupportConfig.EnsureSupport(user, support.Usernames);
+            var changed = SupportLifecycle.Normalize(user, DateTimeOffset.UtcNow);
             if (DailyExp.Grant(db, user))
             {
                 changed = true;

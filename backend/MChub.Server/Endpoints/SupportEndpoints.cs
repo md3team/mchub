@@ -4,13 +4,14 @@ using MChub.Server.Services;
 
 namespace MChub.Server.Endpoints;
 
-/// <summary>Support 兑换：POST /api/support/redeem。</summary>
+/// <summary>
+/// v7.2 Support 兑换：POST /api/support/redeem。
+/// 只认管理站在「Support 兑换码」里生成的新兑换码（一次性、可设兑换截止有效期与 Support 时长）；旧固定码已作废。
+/// </summary>
 public static class SupportEndpoints
 {
     public static void MapSupportEndpoints(this WebApplication app)
     {
-        var support = SupportConfig.Read(app.Configuration);
-
         app.MapPost("/api/support/redeem", async (SupportRedeemRequest request, HttpContext context, AppDbContext db) =>
         {
             if (context.GetUserId() is not { } me)
@@ -24,24 +25,41 @@ public static class SupportEndpoints
                 return Results.Unauthorized();
             }
 
-            var code = (request.Code ?? string.Empty).Trim();
-            if (code.Length == 0)
+            var codeText = (request.Code ?? string.Empty).Trim().ToUpperInvariant();
+            if (codeText.Length == 0)
             {
                 return Results.BadRequest(new { message = "请输入兑换码。" });
             }
 
-            if (!support.Codes.Contains(code, StringComparer.OrdinalIgnoreCase))
+            var now = DateTimeOffset.UtcNow;
+            var row = await db.SupportCodes.FirstOrDefaultAsync(c => c.Code == codeText);
+            if (row is null)
             {
                 return Results.BadRequest(new { message = "兑换码无效。" });
             }
 
-            if (!user.IsSupport)
+            if (row.RevokedAt is not null)
             {
-                user.IsSupport = true;
-                await db.SaveChangesAsync();
+                return Results.BadRequest(new { message = "该兑换码已作废。" });
             }
 
-            return Results.Ok(new { isSupport = true });
+            if (row.UsedAt is not null)
+            {
+                return Results.BadRequest(new { message = "该兑换码已被使用。" });
+            }
+
+            if (row.ExpiresAt is { } exp && exp <= now)
+            {
+                return Results.BadRequest(new { message = "该兑换码已过期。" });
+            }
+
+            SupportLifecycle.Normalize(user, now);
+            row.UsedByUserId = user.Id;
+            row.UsedAt = now;
+            user.SupportExpiresAt = SupportLifecycle.ComputeExpiry(user, row.SupportDays, now);
+            user.IsSupport = true;
+            await db.SaveChangesAsync();
+            return Results.Ok(new { isSupport = true, supportExpiresAt = user.SupportExpiresAt });
         });
     }
 }

@@ -49,7 +49,7 @@ public static class AppIcon
 /// <summary>顶栏：logo + MChub + 版本号 / 面包屑 / 窗口控制按钮。</summary>
 public sealed class TopBar : Control
 {
-    public string Version = "v7.1";
+    public string Version = "v7.2";
     public string Crumb = "";
     public bool IsMaximized;
     private int _hoverBtn;

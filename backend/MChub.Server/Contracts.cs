@@ -18,7 +18,7 @@ public sealed record UserDto(Guid Id, string Email, string Username, int Level, 
             user.Username,
             user.Level,
             user.Experience,
-            user.IsSupport,
+            MChub.Server.Services.AccountState.IsSupportActive(user, DateTimeOffset.UtcNow),
             string.IsNullOrEmpty(user.AvatarUrl) ? null : user.AvatarUrl,
             user.CreatedAt,
             MChub.Server.Services.AdminConfig.IsAdmin(user));

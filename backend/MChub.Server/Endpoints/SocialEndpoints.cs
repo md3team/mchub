@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using MChub.Server.Data;
+using MChub.Server.Services;
 
 namespace MChub.Server.Endpoints;
 
@@ -66,6 +67,19 @@ public static class SocialEndpoints
             if (context.GetUserId() is not { } me)
             {
                 return Results.Unauthorized();
+            }
+
+            var meUser = await db.Users.FirstOrDefaultAsync(u => u.Id == me);
+            if (meUser is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var nowMute = DateTimeOffset.UtcNow;
+            if (AccountState.IsMutedActive(meUser, nowMute))
+            {
+                var remain = AccountState.FormatRemaining(meUser.MutedUntil, nowMute);
+                return Results.Json(new { error = $"你已被禁言（剩余 {remain}），暂时不能发送好友请求。" }, statusCode: StatusCodes.Status403Forbidden);
             }
 
             var username = (request.Username ?? string.Empty).Trim();
@@ -299,6 +313,19 @@ public static class SocialEndpoints
             if (context.GetUserId() is not { } me)
             {
                 return Results.Unauthorized();
+            }
+
+            var sender = await db.Users.FirstOrDefaultAsync(u => u.Id == me);
+            if (sender is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var nowMute = DateTimeOffset.UtcNow;
+            if (AccountState.IsMutedActive(sender, nowMute))
+            {
+                var remain = AccountState.FormatRemaining(sender.MutedUntil, nowMute);
+                return Results.Json(new { error = $"你已被禁言（剩余 {remain}），暂时不能发送消息。" }, statusCode: StatusCodes.Status403Forbidden);
             }
 
             if (otherUserId == me)

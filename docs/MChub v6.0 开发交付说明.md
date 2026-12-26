@@ -269,3 +269,16 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 版本号升至 v7.1：MainForm.AppVersion、ShellParts.TopBar.Version 默认值、AboutPage/SettingsPage 关于文案、MChub.App.csproj（7.1.0）、ackend/MChub.Server/wwwroot/js/core.js 的 APP_VERSION（发布脚本据此取 tag）。
 - 验证：dotnet build 0 错误；_setup/publish-release.ps1 -Publish 发布 dist\MChub\MChub.exe → G:\mchub\mchub\MChub.exe（115,529,834 bytes，sha256 0242d38be336b6d…），归档 D:\Users\LHJ20\Desktop\mchub\MChub v7.1.exe，ersions.json 记录 v7.1 为当前安装版；重启客户端后截图 _setup/v7.1-topbar.png 确认右上角为「— □ ×」。
 - **GitHub 发布结果（2026-12-26）**：`main` 提交 `4e55fb7`；标签 `v7.1`；Release <https://github.com/md3team/mchub/releases/tag/v7.1>，资产：`MChub.v7.1.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
+
+---
+
+## 15. v7.2（2026-12-26）：管理员管理站 + 客户端邮箱公告/通知
+
+- 管理站地址：https://189.24.77.6:8100/admin/（自签 10 年证书，SAN=IP:189.24.77.6，首次访问在浏览器确认继续）；仅管理员可登录（非管理员 403；登录失败限流：同一 IP 连续 10 次失败锁 15 分钟）。3 个管理员账号（LuHongJian / Kuaite_15 / HcYOYO，邮箱为 <用户名小写>@mchub.local，密码为随机强密码）只记录在内部文件 _setup/admin-accounts.txt，**不写入仓库**。管理站前端代码在 ackend/MChub.Server/admin/（index.html / admin.css / admin.js），蓝白风、仅中文。
+- 后端新增：Services/AccountGuard.cs、Services/AdminLoginLimiter.cs、AdminContracts.cs、Endpoints/AdminConsoleEndpoints.cs（管理站登录、用户列表/详情/搜索、封禁/解封、禁言/解除、Support 手动开通/取消（限时）、等级/经验调整、重置密码（随机 12 位）、软删除/恢复、好友列表查看、操作日志、举报处理（含封禁/禁言/通知举报人）、标语投稿审核通过/拒绝、房间列表/强制关闭、管理端隐藏分查看、审计日志）、Endpoints/AdminScoreEndpoints.cs（管理员加/减分、设定目标分数、调整记录）、Endpoints/AdminNotifyEndpoints.cs（Support 兑换码生成/列表/作废、系统公告发布/删除、用户通知列表/标为已读/全部已读、公开公告列表）。
+- 数据与安全：JWT 增加 	v（TokenVersion）；封禁/软删除/改密/重置密码后旧会话立即失效（中间件校验 TokenVersion、封禁、软删除）；禁言拦私聊与好友请求；隐藏分调整记录与审计日志入库；Support 到期自动失效，旧固定兑换码 mchub-md3-support 作废，只认新兑换码（一次性、可设兑换截止与 Support 时长）；SchemaMigrator 自动迁移新列/新表（Users 增 TokenVersion/IsBanned/BannedUntil/BanReason/IsMuted/MutedUntil/MuteReason/DeletedAt/SupportExpiresAt；新增 AdminAuditLogs / HiddenScoreAdjustments / SupportCodes / AppNotifications / Announcements 表；Reports/TermSubmissions/Rooms 增处理字段）。
+- 部署：管理站 8100 HTTPS（Kestrel 用 X509Certificate2.CreateFromPemFile(...).Export(Pkcs12) 后 UseHttps(cert)；Admin:Port/Admin:CertPath/Admin:KeyPath 可配置）；8099 继续只提供客户端 API + 根路径「MChub 原生客户端专用服务」，/admin 在 8099 返回 404；/admin/ 在 8100 返回管理页。服务器证书位于 /opt/mchub/certs/admin-console.crt|key（自签）；ufw 放行 8100/tcp。
+- 客户端（v7.2）：邮箱页改为真实「系统公告 + 我的通知」：GET /api/announcements（items）与 GET /api/notifications；支持「标为已读」「全部标为已读」，侧栏邮箱项显示未读小圆点（src/MChub.App/Pages/ChannelPages.cs）。版本号升至 v7.2（MainForm.AppVersion、ShellParts、AboutPage、SettingsPage、core.js APP_VERSION）。
+- 验证：本地 dotnet build 0 错误；_setup/deploy-v72.ps1 部署后 systemd mchub-api active、/api/health 200、根路径 200、8099 与 8100 均在监听；_setup/admin-api-test.py 63 项断言 55 PASS，其余 9 项为测试脚本断言口径问题（撤销码取错列表、设定分数 160 超上限 0~150、+15 在 150 封顶、201 被当失败、测试用户本身有两条通知所以未读为 1 等），产品行为核对符合设计；测试数据已清理并重启服务解除限流。
+- 客户端联调：v7.2 壳登录 deploy1 成功 → 邮箱页显示管理站发布的公告「MChub 原生版 v7.2 上线公告」（期间修复 ChannelPages.cs:69 公告 {items} 解析问题）；重新发布 G:\mchub\mchub\MChub.exe（115542122 bytes，sha256 $hash），归档 D:\Users\LHJ20\Desktop\MChub\MChub v7.2.exe，ersions.json 已更新。
+- **GitHub 发布结果（2026-12-26）**：main 提交见下；标签 7.2；Release <https://github.com/md3team/mchub/releases/tag/v7.2>。

@@ -39,6 +39,7 @@ public sealed class JwtService
         {
             ["sub"] = user.Id.ToString(),
             ["name"] = user.Username,
+            ["tv"] = user.TokenVersion,
             ["iss"] = _options.Issuer,
             ["iat"] = now.ToUnixTimeSeconds(),
             ["exp"] = now.AddMinutes(_options.AccessTokenMinutes).ToUnixTimeSeconds(),
@@ -50,8 +51,12 @@ public sealed class JwtService
     }
 
     public bool TryValidate(string token, out Guid userId)
+        => TryValidate(token, out userId, out _);
+
+    public bool TryValidate(string token, out Guid userId, out int tokenVersion)
     {
         userId = Guid.Empty;
+        tokenVersion = 0;
         var parts = token.Split('.');
         if (parts.Length != 3)
         {
@@ -77,6 +82,11 @@ public sealed class JwtService
         if (!root.TryGetProperty("sub", out var sub) || !Guid.TryParse(sub.GetString(), out userId))
         {
             return false;
+        }
+
+        if (root.TryGetProperty("tv", out var tv) && tv.ValueKind == JsonValueKind.Number && tv.TryGetInt32(out var version))
+        {
+            tokenVersion = version;
         }
 
         return true;

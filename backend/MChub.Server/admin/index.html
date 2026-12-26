@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MChub 管理站</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- 登录 -->
+  <div id="loginView" class="login-wrap hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'><rect width='48' height='48' rx='13' fill='%232f6fed'/><text x='24' y='33' font-size='26' font-weight='800' text-anchor='middle' fill='white' font-family='Segoe UI,Arial'>M</text></svg>" alt="" />
+        <div>
+          <h1>MChub 管理站</h1>
+          <p>仅限管理员账号使用 · 独立管理后台</p>
+        </div>
+      </div>
+      <form id="loginForm" autocomplete="off">
+        <label>邮箱<input id="loginEmail" type="email" placeholder="管理员邮箱，例如 luhongjian@mchub.local" required /></label>
+        <label>密码<input id="loginPassword" type="password" placeholder="请输入密码" required /></label>
+        <div id="loginMsg" class="form-msg"></div>
+        <button type="submit" class="btn primary block" id="loginBtn">登 录</button>
+      </form>
+      <p class="login-tip">请使用管理员账号登录。连续 10 次登录失败后，同一 IP 将被锁定 15 分钟。</p>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 48 48'><rect width='48' height='48' rx='13' fill='%232f6fed'/><text x='24' y='33' font-size='26' font-weight='800' text-anchor='middle' fill='white' font-family='Segoe UI,Arial'>M</text></svg>" alt="" />
+        <div><b>MChub</b><span>管理站</span></div>
+      </div>
+      <nav id="nav">
+        <a href="#users" data-route="users"><span class="ni">👤</span>用户管理</a>
+        <a href="#terms" data-route="terms"><span class="ni">💬</span>标语管理</a>
+        <a href="#reports" data-route="reports"><span class="ni">🚩</span>举报处理</a>
+        <a href="#rooms" data-route="rooms"><span class="ni">🏠</span>联机房间</a>
+        <a href="#scores" data-route="scores"><span class="ni">📊</span>隐藏分</a>
+        <a href="#codes" data-route="codes"><span class="ni">🎟️</span>Support 兑换码</a>
+        <a href="#announcements" data-route="announcements"><span class="ni">📢</span>系统公告</a>
+      </nav>
+      <div class="side-foot">
+        <div class="me"><span id="meName">管理员</span><small>管理员</small></div>
+        <button class="btn ghost small" id="logoutBtn">退出登录</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><h1 id="pageTitle">用户管理</h1><span id="topMsg" class="top-msg"></span></header>
+      <div id="content" class="content"></div>
+    </main>
+  </div>
+
+  <!-- 通用弹层 -->
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -30,6 +30,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<OfflineAvatar> OfflineAvatars => Set<OfflineAvatar>();
 
+    // v7.2 管理员管理站
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+
+    public DbSet<HiddenScoreAdjustment> HiddenScoreAdjustments => Set<HiddenScoreAdjustment>();
+
+    public DbSet<SupportCode> SupportCodes => Set<SupportCode>();
+
+    public DbSet<AppNotification> AppNotifications => Set<AppNotification>();
+
+    public DbSet<Announcement> Announcements => Set<Announcement>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -111,6 +122,49 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.HasIndex(m => new { m.RoomId, m.UserId }).IsUnique();
             entity.HasIndex(m => m.UserId);
+        });
+
+        modelBuilder.Entity<AdminAuditLog>(entity =>
+        {
+            entity.HasIndex(a => a.CreatedAt);
+            entity.HasIndex(a => new { a.TargetType, a.TargetId });
+            entity.Property(a => a.Action).HasMaxLength(64);
+            entity.Property(a => a.TargetType).HasMaxLength(32);
+            entity.Property(a => a.TargetId).HasMaxLength(64);
+            entity.Property(a => a.TargetName).HasMaxLength(64);
+            entity.Property(a => a.AdminName).HasMaxLength(32);
+            entity.Property(a => a.Reason).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<HiddenScoreAdjustment>(entity =>
+        {
+            entity.HasIndex(a => a.UserId);
+            entity.HasIndex(a => a.CreatedAt);
+            entity.Property(a => a.Mode).HasMaxLength(8);
+            entity.Property(a => a.Reason).HasMaxLength(200);
+            entity.Property(a => a.AdminName).HasMaxLength(32);
+        });
+
+        modelBuilder.Entity<SupportCode>(entity =>
+        {
+            entity.HasIndex(c => c.Code).IsUnique();
+            entity.Property(c => c.Code).HasMaxLength(40);
+            entity.Property(c => c.Note).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<AppNotification>(entity =>
+        {
+            entity.HasIndex(n => new { n.UserId, n.CreatedAt });
+            entity.Property(n => n.Type).HasMaxLength(16);
+            entity.Property(n => n.Title).HasMaxLength(120);
+            entity.Property(n => n.RelatedId).HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<Announcement>(entity =>
+        {
+            entity.HasIndex(a => a.CreatedAt);
+            entity.Property(a => a.Title).HasMaxLength(120);
+            entity.Property(a => a.CreatedByName).HasMaxLength(32);
         });
     }
 }

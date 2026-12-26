@@ -122,7 +122,7 @@ public static class ProfileEndpoints
                 user.Username,
                 user.Level,
                 user.Experience,
-                user.IsSupport,
+                MChub.Server.Services.AccountState.IsSupportActive(user, DateTimeOffset.UtcNow),
                 string.IsNullOrEmpty(user.AvatarUrl) ? null : user.AvatarUrl,
                 ExtractSignature(user.SettingsJson),
                 user.CreatedAt,
