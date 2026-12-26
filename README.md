@@ -6,8 +6,6 @@
 - 最新发行版：<https://github.com/md3team/mchub/releases>
 - 当前版本：**v8.0.0**（纯原生 WinForms 客户端 + ASP.NET Core 后端 + 独立管理站）
 
-> v7.0 起客户端完成「去网页化」重写：桌面端为纯 WinForms 原生界面，不再内嵌网页；Web 前端不再随客户端发布。后端只提供 API 与头像静态文件，并另开 HTTPS 管理站端口。
-
 ## 特性
 
 ### 原生客户端（`src/MChub.App`，单一 `MChub.exe`，自包含 win-x64）
