@@ -260,3 +260,12 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 b06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；ersions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
 - _setup/publish-release.ps1 与 	ools/publish-github.ps1 已适配 v7.0（MChub.exe / MChub.App / 资产名 MChub.v7.0.exe）。
 - **GitHub 发布结果（2026-12-25）**：`main` 提交 `e2ce26c`（v7.0 原生版全部源码）；标签 `v7.0`；Release <https://github.com/md3team/mchub/releases/tag/v7.0>，资产：`MChub.v7.0.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。说明：发布脚本按 `wwwroot/js/core.js` 的 `APP_VERSION` 取 tag；v7.0 首次执行时因 `APP_VERSION` 仍为 v6.4 误改了 v6.4 标签/资产，已还原 v6.4 标签至 `cd5c4ed`、删除误传的 `MChub.v6.4.exe` 并恢复 v6.4 Release 说明；随后把 `APP_VERSION` 同步为 `v7.0`（原生版版本号写在 `MainForm.AppVersion`）。
+---
+
+## 14. v7.1（2026-12-26）：窗口控制按钮顺序调整
+
+- 按用户要求把最小化与关闭按钮位置互换：顶栏右上角从左到右改为 **最小化 — 最大化/还原 — 关闭**（原为 关闭 — 最大化 — 最小化）；关闭按钮悬停红色高亮与白色图标同步移到最右按钮。
+- 改动：src/MChub.App/ShellParts.cs 的 TopBar.BtnRect 注释、OnMouseUp 点击分发（1=最小化、2=最大化、3=关闭）、OnPaint 的悬停底色/前景色/图标映射。
+- 版本号升至 v7.1：MainForm.AppVersion、ShellParts.TopBar.Version 默认值、AboutPage/SettingsPage 关于文案、MChub.App.csproj（7.1.0）、ackend/MChub.Server/wwwroot/js/core.js 的 APP_VERSION（发布脚本据此取 tag）。
+- 验证：dotnet build 0 错误；_setup/publish-release.ps1 -Publish 发布 dist\MChub\MChub.exe → G:\mchub\mchub\MChub.exe（115,529,834 bytes，sha256 0242d38be336b6d…），归档 D:\Users\LHJ20\Desktop\mchub\MChub v7.1.exe，ersions.json 记录 v7.1 为当前安装版；重启客户端后截图 _setup/v7.1-topbar.png 确认右上角为「— □ ×」。
+- GitHub 发布结果：见下。

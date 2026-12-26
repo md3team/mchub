@@ -1125,11 +1125,11 @@ public sealed class SettingsPage : PageBase
         var x = _cx; var w = _cw;
         Header(T("settings.aboutTitle"), T("settings.aboutSub"), "info");
         var c = Card(x, _y, w, 250);
-        CL(c, "MChub  v7.0  ·  MD3 团队", 20, 18, w - 40, 28, 13f, true);
+        CL(c, "MChub  v7.1  ·  MD3 团队", 20, 18, w - 40, 28, 13f, true);
         CL(c, T("about.tagline"), 20, 52, w - 40, 24, 9.5f, false, Muted);
         CL(c, T("about.thanksPcl"), 20, 86, w - 40, 22, 8.8f, false);
         CL(c, T("about.thanksAi"), 20, 112, w - 40, 22, 8.8f, false);
-        CL(c, T("about.foot", ("version", "v7.0")), 20, 148, w - 40, 22, 8.6f, false, Muted);
+        CL(c, T("about.foot", ("version", "v7.1")), 20, 148, w - 40, 22, 8.6f, false, Muted);
         var ob = CB(c, T("settings.aboutOpen"), UiKind.Primary, 20, 186, 140, 36, "info");
         ob.Click += (_, _) => Host.Navigate("about");
         _y += 262;

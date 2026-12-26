@@ -16,7 +16,7 @@ public sealed class AboutPage : PageBase
         {
             var p = ThemeManager.Pal; var g = e.Graphics;
             Ui.Text(g, "MChub " + MainForm.AppVersion, Ui.F(20f, true), p.Text, new RectangleF(24, 22, 400, 40));
-            Ui.Text(g, "Minecraft 桌面启动器 · 原生重写版（v7.0）", Ui.F(10f), p.Muted, new RectangleF(24, 66, 500, 24));
+            Ui.Text(g, "Minecraft 桌面启动器 · 原生重写版（v7.1）", Ui.F(10f), p.Muted, new RectangleF(24, 66, 500, 24));
             using var f = Ui.F(8.6f, true);
             var chips = new[] { "开源", "AI 辅助", "遵循 PCL 协议", "蓝白主题", "四语支持" };
             float cx = 24;

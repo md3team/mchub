@@ -49,7 +49,7 @@ public static class AppIcon
 /// <summary>顶栏：logo + MChub + 版本号 / 面包屑 / 窗口控制按钮。</summary>
 public sealed class TopBar : Control
 {
-    public string Version = "v7.0";
+    public string Version = "v7.1";
     public string Crumb = "";
     public bool IsMaximized;
     private int _hoverBtn;
@@ -66,7 +66,7 @@ public sealed class TopBar : Control
         BackColor = ThemeManager.Pal.TitleBar;
     }
 
-    private Rectangle BtnRect(int i) => new(Width - 46 * (3 - i), 0, 46, 44); // 0 close, 1 max, 2 min
+    private Rectangle BtnRect(int i) => new(Width - 46 * (3 - i), 0, 46, 44); // 0 min, 1 max, 2 close（左→右：最小化、最大化、关闭）
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
@@ -102,9 +102,9 @@ public sealed class TopBar : Control
             var b = _pressedBtn;
             _pressedBtn = 0;
             Invalidate();
-            if (b == 1) CloseClicked?.Invoke();
+            if (b == 1) MinimizeClicked?.Invoke();
             else if (b == 2) MaximizeClicked?.Invoke();
-            else if (b == 3) MinimizeClicked?.Invoke();
+            else if (b == 3) CloseClicked?.Invoke();
         }
         base.OnMouseUp(e);
     }
@@ -157,14 +157,14 @@ public sealed class TopBar : Control
             var prs = _pressedBtn == i + 1;
             if (hov || prs)
             {
-                using var b = new SolidBrush(i == 0 ? ColorTranslator.FromHtml("#e81123") : ThemeManager.Alpha(p.Border, 140));
+                using var b = new SolidBrush(i == 2 ? ColorTranslator.FromHtml("#e81123") : ThemeManager.Alpha(p.Border, 140));
                 g.FillRectangle(b, r);
             }
-            var fg = i == 0 && hov ? Color.White : p.Text;
+            var fg = i == 2 && hov ? Color.White : p.Text;
             using var gf = Ui.IconF(9.5f);
             using var gb = new SolidBrush(fg);
             using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            var glyph = i == 0 ? "\uE8BB" : i == 1 ? (IsMaximized ? "\uE923" : "\uE922") : "\uE921";
+            var glyph = i == 0 ? "\uE921" : i == 1 ? (IsMaximized ? "\uE923" : "\uE922") : "\uE8BB";
             g.DrawString(glyph, gf, gb, r, sf);
         }
     }
