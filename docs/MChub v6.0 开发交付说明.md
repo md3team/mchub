@@ -257,7 +257,7 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 登录联调：POST /api/auth/login 200；原生登录对话框填 deploy1@test.com / Passw0rd! 登录成功，侧栏显示账号，GET /api/me 经验值 +10。
 
 ### 13.5 发布与归档
-- 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 b06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；versions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
+- 归档：D:\Users\LHJ20\Desktop\mchub\MChub v7.0.exe（115,529,834 bytes，sha256 bb06278b4a5dec9bcc6c13ca352603f7a89d9953ac8caafd53805d55e389a459）；versions.json 记录 v6.2/6.3/6.4/7.0；旧 MChubWeb v6.2/6.3/6.4.exe 保留。安装位 G:\mchub\mchub\MChub.exe；桌面快捷方式 MChub.lnk → G:\mchub\mchub\MChub.exe。
 - _setup/publish-release.ps1 与 tools/publish-github.ps1 已适配 v7.0（MChub.exe / MChub.App / 资产名 MChub.v7.0.exe）。
 - **GitHub 发布结果（2026-12-25）**：`main` 提交 `e2ce26c`（v7.0 原生版全部源码）；标签 `v7.0`；Release <https://github.com/md3team/mchub/releases/tag/v7.0>，资产：`MChub.v7.0.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`（1,016,561 bytes）、`MChub.v5.4.pdf`（7,873,942 bytes）。说明：发布脚本按 `wwwroot/js/core.js` 的 `APP_VERSION` 取 tag；v7.0 首次执行时因 `APP_VERSION` 仍为 v6.4 误改了 v6.4 标签/资产，已还原 v6.4 标签至 `cd5c4ed`、删除误传的 `MChub.v6.4.exe` 并恢复 v6.4 Release 说明；随后把 `APP_VERSION` 同步为 `v7.0`（原生版版本号写在 `MainForm.AppVersion`）。
 ---
