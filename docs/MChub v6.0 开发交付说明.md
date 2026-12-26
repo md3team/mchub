@@ -268,4 +268,4 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 改动：src/MChub.App/ShellParts.cs 的 TopBar.BtnRect 注释、OnMouseUp 点击分发（1=最小化、2=最大化、3=关闭）、OnPaint 的悬停底色/前景色/图标映射。
 - 版本号升至 v7.1：MainForm.AppVersion、ShellParts.TopBar.Version 默认值、AboutPage/SettingsPage 关于文案、MChub.App.csproj（7.1.0）、ackend/MChub.Server/wwwroot/js/core.js 的 APP_VERSION（发布脚本据此取 tag）。
 - 验证：dotnet build 0 错误；_setup/publish-release.ps1 -Publish 发布 dist\MChub\MChub.exe → G:\mchub\mchub\MChub.exe（115,529,834 bytes，sha256 0242d38be336b6d…），归档 D:\Users\LHJ20\Desktop\mchub\MChub v7.1.exe，ersions.json 记录 v7.1 为当前安装版；重启客户端后截图 _setup/v7.1-topbar.png 确认右上角为「— □ ×」。
-- GitHub 发布结果：见下。
+- **GitHub 发布结果（2026-12-26）**：`main` 提交 `4e55fb7`；标签 `v7.1`；Release <https://github.com/md3team/mchub/releases/tag/v7.1>，资产：`MChub.v7.1.exe`（115,529,834 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
