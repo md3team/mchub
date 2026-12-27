@@ -358,9 +358,9 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,674,218 bytes，sha256 `c077e53523299efcaee67a998f3baec372f569f682b883666a6b2fef45bac800`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.0.0.exe`；`versions.json` 更新；新版本自动重启运行中。
 - 已知限制：P2P 为服务器 TCP 中继（未做 NAT 打洞）；叠加页为桌面置顶窗（非注入游戏内）；部分隐藏成就条件按手写稿可辨识内容实现；「成为 Support」只发 200 经验一次（`SupportFirstExp` 类事件表控制）。
 
-## 18. v9.1.1（2026-12-27）：修复本地整合包导入（Issue #7）+ 仓库源码补全
+## 18. v9.1.1（2026-12-27）：修复本地整合包导入（Qute15 反馈）+ 仓库源码补全
 
-### 18.1 问题（Issue #7，Qute15「导入整合包」）
+### 18.1 问题（Qute15 反馈「导入整合包无法导入」）
 用户在「整合包」页选择本地整合包文件后提示导入失败。排查确认是四个问题叠加：
 1. **下载请求没有 User-Agent**：`BridgeService` 的 HttpClient 与 `DownloadEngine` 未带 UA；BMCLAPI 重定向到的 CERNET / USTC 等镜像对空 UA 返回 403，NeoForge 安装器与其依赖下载失败。
 2. **NeoForge 安装器直连 maven.neoforged.net**：安装器自行下载 70 个库，国内网络大量超时，最终报 "These libraries failed to download. Try again."。
@@ -384,4 +384,4 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 ### 18.4 GitHub 发布结果（2026-12-27）
 - main 提交 `1b9d10a`，标签 `v9.1.1`，Release <https://github.com/md3team/mchub/releases/tag/v9.1.1>；资产：`MChub.v9.1.1.exe`（115,686,506 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
 - 本版同时把此前被 `.gitignore` 误忽略的 `src/MChub.Core/Minecraft/`（12 文件）与旧 `src/MChub/`（WinUI 原型 25 文件）纳入仓库，源码首次与可执行文件一致。
-- GitHub issue #7（Qute15「导入整合包」）：已留言说明根因与修复并关闭。
+- 说明：「导入整合包」为 Qute15 在群内反馈的问题（非 GitHub issue），修复说明仅记录于本节。
