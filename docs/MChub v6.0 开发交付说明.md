@@ -381,3 +381,7 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 真机导入实测（`D:\Users\LHJ20\Desktop\【v0.4 】奥特宇宙100天（导入包）.zip`，PCL 导入包 65.4MB）：启动 → 整合包 → 本地整合包导入 → 选择文件 → 约 2 分 40 秒完成（原版 1.21.1 → NeoForge 21.1.218 → 74 个 mod → overrides）。产物 `G:\MChub\minecraft\versions\neoforge-21.1.218\`：mods 74 个、config 188 个文件、resourcepacks 22、defaultconfigs 1、CustomSkinLoader 1、essential 4、PCL 2、shaderpacks 1，共 173.1 MB；版本 json id `neoforge-21.1.218`（inheritsFrom 1.21.1，47 libraries）。启动页「整合包」小组件显示 1 条记录（`[v0.4 ] 奥…`）。
 - 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,686,506 bytes，sha256 `5998246104a8eea13a26429d3cf6d4dfd58c48069b15f1c3f5df4729cc412c72`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.1.1.exe`；`versions.json` 更新为 installedVersion v9.1.1。
 - **仓库修复**：`.gitignore` 的 `mchub/`、`minecraft/`、`MD3/` 未锚定到仓库根目录，导致 `src/MChub.Core/Minecraft/`（12 个核心源码文件：ForgeInstaller / FabricInstaller / GameLauncher / VersionInstaller / VersionPlanner 等）与旧 `src/MChub/`（WinUI 原型 25 个文件）被误忽略；已改为 `/mchub/`、`/minecraft/`、`/MD3/` 并随本版提交，GitHub 源码补全。
+### 18.4 GitHub 发布结果（2026-12-27）
+- main 提交 `1b9d10a`，标签 `v9.1.1`，Release <https://github.com/md3team/mchub/releases/tag/v9.1.1>；资产：`MChub.v9.1.1.exe`（115,686,506 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
+- 本版同时把此前被 `.gitignore` 误忽略的 `src/MChub.Core/Minecraft/`（12 文件）与旧 `src/MChub/`（WinUI 原型 25 文件）纳入仓库，源码首次与可执行文件一致。
+- GitHub issue #7（Qute15「导入整合包」）：已留言说明根因与修复并关闭。
