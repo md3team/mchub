@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MChub.Pages.LaunchPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,28">
+        <StackPanel Spacing="14" MaxWidth="1100" HorizontalAlignment="Left">
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="启动台" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource MutedTextStyle}" />
+                </StackPanel>
+                <Border Grid.Column="1" VerticalAlignment="Bottom" Padding="12,6" CornerRadius="10"
+                        Background="{StaticResource AppSurfaceAltBrush}" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1">
+                    <TextBlock x:Name="AccountBadgeText" FontSize="12" Foreground="{StaticResource AppTextBrush}" />
+                </Border>
+            </Grid>
+
+            <InfoBar x:Name="MessageBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="MC 账号" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="AccountText" FontSize="16" Foreground="{StaticResource AppTextBrush}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Text="离线账号仅本地使用，不注入 Authlib。" />
+                        <Button Content="切换离线账号" Click="OnEditAccountClick" Style="{StaticResource GhostButtonStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Java 运行时" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="JavaText" FontSize="16" Foreground="{StaticResource AppTextBrush}" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}" Text="缺失时自动下载 Microsoft Build of OpenJDK。" />
+                        <Button Content="重新检测" Click="OnJavaCheckClick" Style="{StaticResource GhostButtonStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="数据目录" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="DataRootText" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource AppTextBrush}" />
+                        <TextBlock x:Name="InstanceCountText" Style="{StaticResource MutedTextStyle}" />
+                        <Button Content="打开目录" Click="OnOpenDataRootClick" Style="{StaticResource GhostButtonStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="我的实例" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Style="{StaticResource MutedTextStyle}"
+                                       Text="实例隔离存档、Mod 与配置；versions / libraries / assets 全局共享。" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                            <Button Content="新建实例" Click="OnNewInstanceClick" Style="{StaticResource AccentButtonStyle}" />
+                            <Button Content="删除所选" Click="OnDeleteInstanceClick" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="打开目录" Click="OnOpenInstanceDirClick" Style="{StaticResource GhostButtonStyle}" />
+                        </StackPanel>
+                    </Grid>
+                    <ListView x:Name="InstanceList" Style="{StaticResource TechListViewStyle}"
+                              MinHeight="96" MaxHeight="220" SelectionChanged="OnInstanceSelectionChanged" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="启动游戏" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock x:Name="LaunchSummaryText" FontSize="14" Foreground="{StaticResource AppTextBrush}" />
+                            <TextBlock x:Name="LaunchHintText" Style="{StaticResource MutedTextStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <ProgressRing x:Name="LaunchRing" IsActive="False" Width="22" Height="22" />
+                            <Button x:Name="LaunchButton" Content="启动游戏" Click="OnLaunchClick"
+                                    Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel x:Name="JavaProgressPanel" Spacing="4" Visibility="Collapsed">
+                        <TextBlock x:Name="JavaProgressText" Style="{StaticResource MutedTextStyle}" />
+                        <ProgressBar x:Name="JavaProgressBar" Minimum="0" Maximum="100" Height="6" />
+                    </StackPanel>
+
+                    <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto"
+                                  Background="{StaticResource AppSurfaceAltBrush}" Padding="10" CornerRadius="8">
+                        <TextBlock x:Name="LogText" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"
+                                   Foreground="{StaticResource AppMutedBrush}" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource MutedTextStyle}"
+                       Text="MChub 只提供下载与启动编排；游戏版权归 Mojang / Microsoft 所有，请使用正版账号游玩。" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

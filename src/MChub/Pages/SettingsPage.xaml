@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MChub.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,28">
+        <StackPanel Spacing="14" MaxWidth="1100" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="设置" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="所有配置保存在本机 %LOCALAPPDATA%\MChub\config.json，不上传。" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <InfoBar x:Name="MessageBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="数据目录" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="DataRootBox" PlaceholderText="例如 G:\MChubData" />
+                        <Button Grid.Column="1" Content="浏览" Margin="8,0,0,0" Click="OnBrowseDataRootClick"
+                                Style="{StaticResource GhostButtonStyle}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedTextStyle}"
+                               Text="游戏文件、Java 与实例都保存在这里；修改后需要重启 MChub 生效。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="性能与下载" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+                        <NumberBox x:Name="MemoryBox" Header="游戏内存（MB）" Minimum="1024" Maximum="32768"
+                                   SpinButtonPlacementMode="Compact" Margin="0,0,12,0" />
+                        <NumberBox Grid.Column="1" x:Name="ConnectionsBox" Header="下载并发数" Minimum="1" Maximum="32"
+                                   SpinButtonPlacementMode="Compact" Margin="0,0,12,0" />
+                        <NumberBox Grid.Column="2" x:Name="ChunkBox" Header="分片大小（KB）" Minimum="116" Maximum="8192"
+                                   SpinButtonPlacementMode="Compact" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedTextStyle}"
+                               Text="下载器按分片断点续传，SHA1 校验通过才会落盘；修改并发与分片需要重启生效。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="账号与登录" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBox x:Name="ClientIdBox" Header="Microsoft OAuth Client ID"
+                             PlaceholderText="在 Azure 应用注册里创建“移动和桌面应用”后填入" />
+                    <TextBlock Style="{StaticResource MutedTextStyle}"
+                               Text="未配置 Client ID 时正版登录不可用；离线登录始终可用且不注入 Authlib。" />
+                    <TextBox x:Name="ServerUrlBox" Header="MChub 平台服务器地址"
+                             PlaceholderText="http://127.0.0.1:5080（内测未加密）" />
+                    <TextBlock Style="{StaticResource MutedTextStyle}"
+                               Text="平台账号（注册/登录/好友/私聊）在「社区」页操作；内测阶段走 HTTP，正式部署后需要换成 HTTPS。" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="离线账号" Click="OnOfflineAccountClick" Style="{StaticResource GhostButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="网络" Style="{StaticResource SectionTitleStyle}" />
+                    <ToggleSwitch x:Name="MirrorToggle" Header="官方源失败时使用镜像兜底（BMCLAPI）" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="PCL 备用入口（可选）" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="PclPathBox" PlaceholderText="Plain Craft Launcher 2.exe 路径" />
+                        <Button Grid.Column="1" Content="浏览" Margin="8,0,0,0" Click="OnBrowsePclClick"
+                                Style="{StaticResource GhostButtonStyle}" />
+                        <Button Grid.Column="2" Content="拉起 PCL" Margin="8,0,0,0" Click="OnLaunchPclClick"
+                                Style="{StaticResource GhostButtonStyle}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource MutedTextStyle}"
+                               Text="MChub 默认使用自研启动器；PCL 没有 headless 接口，因此只作为备用窗口入口。" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button Content="保存设置" Click="OnSaveClick" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

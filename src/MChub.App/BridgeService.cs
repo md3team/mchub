@@ -26,7 +26,15 @@ public sealed class BridgeService : IDisposable
     private readonly Action<string> _send;
     private readonly ServerConfig _config;
     private readonly IWindowHost _owner;
-    private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private readonly HttpClient _http = CreateHttp();
+
+    private static HttpClient CreateHttp()
+    {
+        var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        // 部分镜像站（BMCLAPI 重定向到的 CERNET / USTC 镜像等）会拒绝空 User-Agent 的请求（403）。
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("MChub/9.1");
+        return http;
+    }
     private readonly object _gate = new();
     private readonly object _javaLock = new();
     private readonly ConcurrentQueue<string> _gameLogLines = new();
@@ -240,6 +248,9 @@ public sealed class BridgeService : IDisposable
                     break;
                 case "import-modpack":
                     _ = ImportModpackAsync(root.Clone(), id);
+                    break;
+                case "import-modpack-file":
+                    _ = ImportModpackFileAsync(root.Clone(), id);
                     break;
                 case "import-version-zip":
                     HandleImportVersionZip(root, id);
@@ -1399,6 +1410,87 @@ public sealed class BridgeService : IDisposable
 
             Post(new { type = "modpack-progress", stage = "download", fraction = 0.1, message = "整合包下载完成" }, id);
 
+            var displayName = string.IsNullOrWhiteSpace(packName) ? Path.GetFileNameWithoutExtension(safeName) : packName!;
+            await RunModpackImportAsync(packPath, displayName, packPath, speedKb, id).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            Post(new { type = "modpack-done", ok = false, error = string.IsNullOrWhiteSpace(error.Message) ? "导入失败（" + error.GetType().Name + "）" : error.Message }, id);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _modpackRunning = false;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ import-modpack-file（本地整合包 / PCL 导入包）
+
+    /// <summary>本地整合包导入：支持 Modrinth .mrpack，以及 PCL 等启动器导出的「导入包」zip（内含 *.mrpack）。</summary>
+    private async Task ImportModpackFileAsync(JsonElement root, JsonElement? id)
+    {
+        var path = GetString(root, "path");
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            using var dialog = new OpenFileDialog
+            {
+                Title = "导入本地整合包",
+                Filter = "整合包文件 (*.mrpack;*.zip)|*.mrpack;*.zip|Modrinth 整合包 (*.mrpack)|*.mrpack|整合包导入包 (*.zip)|*.zip|所有文件|*.*",
+                CheckFileExists = true,
+            };
+            var dr = dialog.ShowDialog(_owner.AsWindow);
+            if (dr != DialogResult.OK)
+            {
+                Post(new { type = "modpack-done", ok = false, cancelled = true }, id);
+                return;
+            }
+
+            path = dialog.FileName;
+        }
+
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        {
+            Post(new { type = "modpack-done", ok = false, error = "找不到整合包文件：" + path }, id);
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_modpackRunning)
+            {
+                Post(new { type = "modpack-done", ok = false, error = "已有整合包导入任务在进行中" }, id);
+                return;
+            }
+
+            _modpackRunning = true;
+        }
+
+        try
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            Post(new { type = "modpack-progress", stage = "download", fraction = 0.1, message = "读取本地整合包：" + Path.GetFileName(path) }, id);
+            await RunModpackImportAsync(path, name, path, 0, id).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            Post(new { type = "modpack-done", ok = false, error = string.IsNullOrWhiteSpace(error.Message) ? "导入失败（" + error.GetType().Name + "）" : error.Message }, id);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                _modpackRunning = false;
+            }
+        }
+    }
+
+    /// <summary>整合包导入公共流程：调用 ModpackImporter 并回传进度与结果（调用方负责 _modpackRunning 锁）。</summary>
+    private async Task RunModpackImportAsync(string packPath, string packName, string? zipPath, long speedKb, JsonElement? id)
+    {
+        try
+        {
             var paths = GetGamePaths();
             var dataPaths = GetDataPaths();
             var importer = new ModpackImporter(
@@ -1429,18 +1521,13 @@ public sealed class BridgeService : IDisposable
                 error = result.Error,
                 skipped = result.SkippedFiles.Count,
                 packPath,
+                name = packName,
+                zipPath = zipPath ?? packPath,
             }, id);
         }
         catch (Exception error)
         {
-            Post(new { type = "modpack-done", ok = false, error = error.Message }, id);
-        }
-        finally
-        {
-            lock (_gate)
-            {
-                _modpackRunning = false;
-            }
+            Post(new { type = "modpack-done", ok = false, error = string.IsNullOrWhiteSpace(error.Message) ? "导入失败（" + error.GetType().Name + "）" : error.Message }, id);
         }
     }
 

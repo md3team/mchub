@@ -357,3 +357,27 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 客户端真机（125% DPI 屏）：`dotnet build`/`dotnet publish` 0 错误；DPI 感知后首屏 1600px 宽清晰；联机房间五子页正常（联机大厅空态、联机设置面板、创建房间表单、联机设置默认 P2P 中转开）；`Shift+Tab` 呼出叠加层成功（08:51:38 / 2026-12-27 星期日 / 空闲在线 / deploy1 #1 Lv.1 经验 41 EXP / 今日成长 41→60 / 活跃天已领取 / 好友互发 0/10 / 世界 0/5 / 成就 0/12 / 未读消息三类 / 打开主界面 / 关闭叠加层）。
 - 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,674,218 bytes，sha256 `c077e53523299efcaee67a998f3baec372f569f682b883666a6b2fef45bac800`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.0.0.exe`；`versions.json` 更新；新版本自动重启运行中。
 - 已知限制：P2P 为服务器 TCP 中继（未做 NAT 打洞）；叠加页为桌面置顶窗（非注入游戏内）；部分隐藏成就条件按手写稿可辨识内容实现；「成为 Support」只发 200 经验一次（`SupportFirstExp` 类事件表控制）。
+
+## 18. v9.1.1（2026-12-27）：修复本地整合包导入（Issue #7）+ 仓库源码补全
+
+### 18.1 问题（Issue #7，Qute15「导入整合包」）
+用户在「整合包」页选择本地整合包文件后提示导入失败。排查确认是四个问题叠加：
+1. **下载请求没有 User-Agent**：`BridgeService` 的 HttpClient 与 `DownloadEngine` 未带 UA；BMCLAPI 重定向到的 CERNET / USTC 等镜像对空 UA 返回 403，NeoForge 安装器与其依赖下载失败。
+2. **NeoForge 安装器直连 maven.neoforged.net**：安装器自行下载 70 个库，国内网络大量超时，最终报 "These libraries failed to download. Try again."。
+3. **桥接请求被进度消息提前完成**：`BridgeClient.Handle` 只按消息 `id` 匹配待处理请求，而同一 `id` 的 `modpack-progress` 消息被当作 `modpack-done` 响应 → 导入约 1 秒后 UI 就收到 `ok=false, error=""` 并提示「整合包导入失败：」，后台其实仍在导入。
+4. **NeoForge 版本目录 ID 不一致**：安装器实际生成 `versions\neoforge-21.1.218`，代码按 `1.21.1-neoforge-21.1.218` 判定 → 退出码 0 仍判失败。
+
+### 18.2 修复内容
+- **本地整合包导入（v9.1.x 新增功能，随本版发布）**：「整合包」页新增「本地整合包导入」卡片：支持 Modrinth `.mrpack` 与 PCL 等启动器导出的「导入包」zip（`ModpackImporter.ResolveModrinthPack` 自动解出其中的 `*.mrpack`）。新桥接消息 `import-modpack-file`（`BridgeService.ImportModpackFileAsync` → `RunModpackImportAsync`）：自动准备对应原版版本、加载器（Fabric/Forge/NeoForge）、下载清单文件、解压 overrides；完成后 Toast 显示版本号，启动页「整合包」小组件出现历史记录；`VersionArchive` 的 ZIP 导入错误提示也更友好。
+- **User-Agent**：`BridgeService.CreateHttp()` 设置 `MChub/9.1`；`DownloadEngine` 默认 UA 同样为 `MChub/9.1`。
+- **安装器库镜像预取**：`ForgeInstaller.cs` 新增 `InstallerSupport.PrefetchLibrariesFromInstallerAsync`：运行安装器前读取安装器 jar 内 `version.json` / `install_profile.json` 的 `libraries[].downloads.artifact`，缺失的逐个从 BMCLAPI 镜像（`https://bmclapi2.bangbang93.com/maven/`）补齐并做 SHA1 校验；Forge / NeoForge 安装流程均先预取再运行安装器。
+- **Bridge 响应按类型匹配**：`BridgeClient.Handle` 只在消息 `type` 属于请求期望的 `types`（或调用方未限定）时才完成请求，进度消息不再误触发。
+- **NeoForge 版本 ID 判定**：`NeoForgeInstaller` 同时探测 `neoforge-<ver>` 与 `<mc>-neoforge-<ver>` 两个版本目录。
+- **异常兜底**：`modpack-done` 的 `error` 为空时回退为 `导入失败（异常类型）`，不再显示空白原因。
+- **版本号**：`MainForm.AppVersion`、`ShellParts.Version`、`wwwroot/js/core.js` 的 `APP_VERSION` 统一为 `v9.1.1`。
+
+### 18.3 验证与发布（2026-12-27）
+- 构建/测试：`dotnet build backend/MChub.Server` 0 错误；`dotnet test tests/MChub.Tests` 96 通过；`dotnet build src/MChub.App` 0 错误。
+- 真机导入实测（`D:\Users\LHJ20\Desktop\【v0.4 】奥特宇宙100天（导入包）.zip`，PCL 导入包 65.4MB）：启动 → 整合包 → 本地整合包导入 → 选择文件 → 约 2 分 40 秒完成（原版 1.21.1 → NeoForge 21.1.218 → 74 个 mod → overrides）。产物 `G:\MChub\minecraft\versions\neoforge-21.1.218\`：mods 74 个、config 188 个文件、resourcepacks 22、defaultconfigs 1、CustomSkinLoader 1、essential 4、PCL 2、shaderpacks 1，共 173.1 MB；版本 json id `neoforge-21.1.218`（inheritsFrom 1.21.1，47 libraries）。启动页「整合包」小组件显示 1 条记录（`[v0.4 ] 奥…`）。
+- 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,686,506 bytes，sha256 `5998246104a8eea13a26429d3cf6d4dfd58c48069b15f1c3f5df4729cc412c72`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.1.1.exe`；`versions.json` 更新为 installedVersion v9.1.1。
+- **仓库修复**：`.gitignore` 的 `mchub/`、`minecraft/`、`MD3/` 未锚定到仓库根目录，导致 `src/MChub.Core/Minecraft/`（12 个核心源码文件：ForgeInstaller / FabricInstaller / GameLauncher / VersionInstaller / VersionPlanner 等）与旧 `src/MChub/`（WinUI 原型 25 个文件）被误忽略；已改为 `/mchub/`、`/minecraft/`、`/MD3/` 并随本版提交，GitHub 源码补全。

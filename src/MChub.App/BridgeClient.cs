@@ -66,8 +66,21 @@ public sealed class Bridge
 
         if (root.ValueKind == JsonValueKind.Object && root.Get("id") is { } idEl && idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out var id))
         {
+            // v9.1.1：同一请求会先收到若干带相同 id 的进度消息（如 modpack-progress / install-progress），
+            // 必须按 type 白名单过滤，只有真正的「完成消息」才能结束等待；否则请求会拿到进度消息提前返回，
+            // 表现为“导入立刻失败/导入失败：”（error 为空）而实际任务仍在后台继续。
+            string? type = null;
+            if (root.TryGetProperty("type", out var typeEl) && typeEl.ValueKind == JsonValueKind.String)
+            {
+                type = typeEl.GetString();
+            }
+
             Pending? hit = null;
-            lock (_pending) hit = _pending.FirstOrDefault(x => x.Id == id);
+            lock (_pending)
+            {
+                hit = _pending.FirstOrDefault(x => x.Id == id && (x.Types.Length == 0 || (type is not null && x.Types.Contains(type, StringComparer.Ordinal))));
+            }
+
             if (hit is not null) hit.Tcs.TrySetResult(root);
         }
     }

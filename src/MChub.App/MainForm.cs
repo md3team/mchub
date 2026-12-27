@@ -10,7 +10,7 @@ namespace MChub.App;
 /// <summary>原生桌面壳主窗口：自绘顶栏 + 左侧导航 + 页面宿主 + 启动闪屏 + Toast。</summary>
 public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
 {
-    public const string AppVersion = "v9.0.0";
+    public const string AppVersion = "v9.1.1";
 
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
@@ -803,7 +803,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
                     _ = RefreshVersionsAsync();
                     Toast(I18n.T("store.modpackInstalled", ("version", root.Str("versionId", ""))));
                 }
-                else Toast(root.Str("error", root.Str("message", "")), "error");
+                else if (!root.Bool("cancelled")) Toast(root.Str("error", root.Str("message", "")), "error");
                 break;
             case "version-imported":
                 if (root.Bool("ok"))

@@ -1000,5 +1000,12 @@
   "about.thanksPcl": "致谢：龙腾猫跃与 PCL 启动器（部分代码与设计遵循 PCL 开源协议）。",
   "about.thanksAi": "致谢：DeepSeek API 参与 AI 辅助创作与开发。",
   "settings.logoutDone": "已退出登录",
-  "login.success": "登录成功"
+  "login.success": "登录成功",
+  "store.modpackImportTitle": "本地整合包导入",
+  "store.modpackImportHint": "支持 Modrinth 整合包（.mrpack）与 PCL 等启动器导出的导入包 ZIP（内含 modpack.mrpack）。安装时会自动准备对应版本、加载器与模组，并应用 overrides。",
+  "store.modpackPick": "选择整合包文件…",
+  "store.modpackImporting": "正在导入整合包…",
+  "store.modpackImportCancelled": "已取消导入",
+  "store.modpackImportDone": "整合包「{name}」已导入，版本：{version}",
+  "store.modpackImportFailed": "整合包导入失败"
 }

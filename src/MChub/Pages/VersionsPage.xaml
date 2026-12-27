@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MChub.Pages.VersionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,28">
+        <StackPanel Spacing="14" MaxWidth="1100" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="版本库" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock x:Name="SubtitleText" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <InfoBar x:Name="MessageBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="SearchBox" PlaceholderText="搜索版本（例如 1.21、1.20.1）"
+                                 TextChanged="OnSearchTextChanged" />
+                        <ComboBox x:Name="ChannelBox" Grid.Column="1" MinWidth="130" Margin="8,0,0,0"
+                                  SelectedIndex="0" SelectionChanged="OnChannelChanged">
+                            <ComboBoxItem Content="全部版本" />
+                            <ComboBoxItem Content="正式版" />
+                            <ComboBoxItem Content="测试版" />
+                            <ComboBoxItem Content="愚人节版" />
+                            <ComboBoxItem Content="旧版（Beta/Alpha）" />
+                        </ComboBox>
+                        <Button Grid.Column="2" x:Name="RefreshButton" Content="刷新清单" Margin="8,0,0,0"
+                                Click="OnRefreshClick" Style="{StaticResource GhostButtonStyle}" />
+                    </Grid>
+
+                    <TextBlock x:Name="SourceText" Style="{StaticResource MutedTextStyle}" />
+
+                    <ListView x:Name="VersionList" Style="{StaticResource TechListViewStyle}"
+                              Height="340" SelectionChanged="OnVersionSelectionChanged" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="6">
+                            <TextBlock x:Name="SelectedVersionText" FontSize="14"
+                                       Foreground="{StaticResource AppTextBrush}" />
+                            <TextBlock x:Name="SelectedVersionHint" Style="{StaticResource MutedTextStyle}" />
+                            <ProgressBar x:Name="InstallProgressBar" Minimum="0" Maximum="100" Height="6"
+                                         Visibility="Collapsed" />
+                            <TextBlock x:Name="InstallStatusText" Style="{StaticResource MutedTextStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                            <Button x:Name="InstallButton" Content="安装到版本库" Click="OnInstallClick"
+                                    Style="{StaticResource AccentButtonStyle}" IsEnabled="False" />
+                            <Button x:Name="InstallFabricButton" Content="安装 Fabric" Click="OnInstallFabricClick"
+                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False" />
+                            <Button x:Name="InstallForgeButton" Content="安装 Forge" Click="OnInstallForgeClick"
+                                    Style="{StaticResource GhostButtonStyle}" IsEnabled="False" />
+                            <Button x:Name="CancelInstallButton" Content="取消" Click="OnCancelClick"
+                                    Style="{StaticResource GhostButtonStyle}" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource MutedTextStyle}"
+                       Text="下载内容包含客户端 jar、libraries、natives 与 assets；官方源优先、镜像兜底；8 并发 + 1MB 分片 + 断点续传 + SHA1 校验。" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

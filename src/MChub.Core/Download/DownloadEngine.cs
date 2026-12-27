@@ -41,6 +41,8 @@ public sealed class DownloadEngine : IDisposable
             {
                 Timeout = Timeout.InfiniteTimeSpan,
             };
+            // 部分镜像站（BMCLAPI 重定向到的 CERNET / USTC 镜像等）会拒绝空 User-Agent 的请求（403）。
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("MChub/9.1");
             _ownsHttpClient = true;
         }
         else

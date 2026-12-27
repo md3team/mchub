@@ -51,6 +51,10 @@ internal sealed class ModpackImporter
             return Fail("找不到整合包文件：" + mrpackPath, null);
         }
 
+        // PCL 等启动器导出的「导入包」：外层 zip 里包着 *.mrpack（Modrinth 格式）＋启动器文件。
+        // 这种情况先把内层 mrpack 解出来，再按标准 Modrinth 整合包导入。
+        mrpackPath = ResolveModrinthPack(mrpackPath);
+
         string indexJson;
         try
         {
@@ -59,7 +63,7 @@ internal sealed class ModpackImporter
                         ?? zip.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').EndsWith("modrinth.index.json", StringComparison.OrdinalIgnoreCase));
             if (entry is null)
             {
-                return Fail("不是有效的 Modrinth 整合包（缺少 modrinth.index.json）。", null);
+                return Fail("不是有效的 Modrinth 整合包（缺少 modrinth.index.json）。若这是 PCL 等启动器导出的导入包，请确认压缩包内含 modpack.mrpack。", null);
             }
 
             using var reader = new StreamReader(entry.Open());
@@ -287,7 +291,7 @@ internal sealed class ModpackImporter
             ExtractOverrides(mrpackPath, versionDir);
 
             _progress("done", 1, "整合包导入完成");
-            return new ModpackImportResult(true, versionId, loader, null, skipped);
+        return new ModpackImportResult(true, versionId, loader, null, skipped);
         }
         catch (OperationCanceledException)
         {
@@ -296,6 +300,43 @@ internal sealed class ModpackImporter
         catch (Exception error)
         {
             return Fail("整合包导入失败：" + error.Message, null);
+        }
+    }
+
+    /// <summary>
+    /// 解析实际要导入的 Modrinth 整合包路径：
+    /// 若传入的 zip 本身根/子目录含 modrinth.index.json → 原样返回；
+    /// 若它只是一个「导入包」（zip 内含 *.mrpack，例如 PCL 的 modpack.mrpack）→ 把内层 mrpack 解到同目录的 .inner.mrpack 并返回该路径。
+    /// </summary>
+    private static string ResolveModrinthPack(string path)
+    {
+        try
+        {
+            using (var zip = ZipFile.OpenRead(path))
+            {
+                if (zip.Entries.Any(e => e.FullName.Replace('\\', '/').EndsWith("modrinth.index.json", StringComparison.OrdinalIgnoreCase)))
+                {
+                    return path;
+                }
+
+                var inner = zip.Entries
+                    .Where(e => e.Name.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase) && e.Length > 0)
+                    .OrderByDescending(e => e.Length)
+                    .FirstOrDefault();
+                if (inner is null)
+                {
+                    return path;
+                }
+
+                var dir = Path.GetDirectoryName(Path.GetFullPath(path)) ?? Path.GetTempPath();
+                var extracted = Path.Combine(dir, Path.GetFileNameWithoutExtension(path) + ".inner.mrpack");
+                inner.ExtractToFile(extracted, overwrite: true);
+                return extracted;
+            }
+        }
+        catch
+        {
+            return path;
         }
     }
 

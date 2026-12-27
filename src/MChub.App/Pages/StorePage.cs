@@ -42,6 +42,7 @@ public sealed class StorePage : PageBase
     private readonly List<Hit> _hits = new();
     private string _busyId = "";
     private bool _zipBusy;
+    private bool _modpackImporting;
     private List<LocalFile> _localFiles = new();
     private bool _localLoaded;
     private ResultsView? _results;
@@ -527,6 +528,8 @@ public sealed class StorePage : PageBase
         if (_kind != "modpack" && _target.Length > 0 && !InstalledIds().Contains(_target, StringComparer.OrdinalIgnoreCase) && Catalog.Loaded)
             AddNotice(T("store.targetNotInstalled", ("version", _target)));
 
+        if (_kind == "modpack") BuildModpackImportCard();
+
         if (_loading || !_loaded)
         {
             var h = 130;
@@ -649,6 +652,58 @@ public sealed class StorePage : PageBase
         exp.Click += async (_, _) => await DoZipAsync("export-version-zip", null);
         card.Controls.Add(exp);
         _y += 112 + 14;
+    }
+
+    // ------------------------------------------------------------------ 本地整合包导入（.mrpack / PCL 导入包 zip）
+
+    private void BuildModpackImportCard()
+    {
+        var card = Card(PX, _y, PW, 106);
+        card.Controls.Add(new Label { Text = T("store.modpackImportTitle"), Font = Ui.F(10.6f, true), ForeColor = TextC, BackColor = CardC, AutoSize = false, Location = new Point(20, 14), Size = new Size(PW - 40, 22), UseMnemonic = false });
+        card.Controls.Add(new Label { Text = T("store.modpackImportHint"), Font = Ui.F(9f), ForeColor = Muted, BackColor = CardC, AutoSize = false, Location = new Point(20, 38), Size = new Size(PW - 40, 20), UseMnemonic = false });
+        var pick = Btn(_modpackImporting ? T("store.modpackImporting") : T("store.modpackPick"), UiKind.Primary, 34, "upload");
+        pick.Location = new Point(20, 62);
+        pick.Enabled = !_modpackImporting;
+        pick.Click += async (_, _) => await DoImportModpackFileAsync();
+        card.Controls.Add(pick);
+        _y += 106 + 12;
+    }
+
+    private async Task DoImportModpackFileAsync()
+    {
+        if (_modpackImporting) return;
+        _modpackImporting = true;
+        try
+        {
+            Rebuild();
+            var resp = await Host.Bridge.RequestAsync("import-modpack-file", new { }, new[] { "modpack-done" }, 40 * 60 * 1000);
+            if (resp.Bool("cancelled"))
+            {
+                Toast(T("store.modpackImportCancelled"), "info");
+                return;
+            }
+
+            if (resp.Bool("ok"))
+            {
+                Toast(T("store.modpackImportDone", ("name", resp.Str("name", "")), ("version", resp.Str("versionId", ""))), "success");
+            }
+            else
+            {
+                Toast(T("store.modpackImportFailed") + "：" + resp.Str("error", resp.Str("message", "")), "error");
+            }
+        }
+        catch (Exception ex)
+        {
+            Toast(T("store.modpackImportFailed") + "：" + ex.Message, "error");
+        }
+        finally
+        {
+            _modpackImporting = false;
+            if (!IsDisposed)
+            {
+                try { BeginInvoke(new Action(() => { if (Visible) Rebuild(); })); } catch { }
+            }
+        }
     }
 
     private void BuildLocalMods()

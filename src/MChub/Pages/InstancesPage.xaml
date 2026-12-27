@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MChub.Pages.InstancesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,28">
+        <StackPanel Spacing="14" MaxWidth="1100" HorizontalAlignment="Left">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="实例" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock x:Name="SubtitleText" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <InfoBar x:Name="MessageBar" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,12,0">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="实例列表" Style="{StaticResource SectionTitleStyle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button Content="新建" Click="OnNewInstanceClick" Style="{StaticResource AccentButtonStyle}" />
+                                <Button Content="删除" Click="OnDeleteInstanceClick" Style="{StaticResource GhostButtonStyle}" />
+                            </StackPanel>
+                        </Grid>
+                        <ListView x:Name="InstanceList" Style="{StaticResource TechListViewStyle}"
+                                  Height="330" SelectionChanged="OnInstanceSelectionChanged" />
+                        <TextBlock Style="{StaticResource MutedTextStyle}"
+                                   Text="实例隔离存档、Mod、资源包与配置；libraries、assets、versions 由所有实例共享。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="实例详情" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock x:Name="DetailNameText" FontSize="16" Foreground="{StaticResource AppTextBrush}" />
+                        <TextBlock x:Name="DetailVersionText" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock x:Name="DetailReadyText" Style="{StaticResource MutedTextStyle}" />
+                        <TextBlock x:Name="DetailPathText" Style="{StaticResource MutedTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="打开目录" Click="OnOpenInstanceDirClick" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="打开数据根目录" Click="OnOpenDataRootClick" Style="{StaticResource GhostButtonStyle}" />
+                        </StackPanel>
+                        <Rectangle Height="1" Fill="{StaticResource AppBorderBrush}" />
+                        <TextBlock Text="Mod 管理" Style="{StaticResource SectionTitleStyle}" />
+                        <ListView x:Name="ModList" Style="{StaticResource TechListViewStyle}"
+                                  Height="150" SelectionChanged="OnModSelectionChanged" />
+                        <TextBlock x:Name="ModHintText" Style="{StaticResource MutedTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="启用/禁用" Click="OnToggleModClick" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="删除 Mod" Click="OnDeleteModClick" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="从 Modrinth 安装" Click="OnInstallModClick" Style="{StaticResource AccentButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

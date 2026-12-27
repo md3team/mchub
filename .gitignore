@@ -6,9 +6,9 @@ publish/
 publish-linux/
 
 # 本地运行数据与工具（绝不提交）
-mchub/
-minecraft/
-MD3/
+/mchub/
+/minecraft/
+/MD3/
 _setup/
 *.db
 *.db-shm

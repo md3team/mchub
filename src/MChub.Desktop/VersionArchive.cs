@@ -58,6 +58,13 @@ internal static class VersionArchive
 
         if (string.IsNullOrWhiteSpace(versionId) || !McPaths.IsValidInstanceName(versionId))
         {
+            var isModpackImport = entries.Any(e => e.EndsWith("modrinth.index.json", StringComparison.OrdinalIgnoreCase))
+                || entries.Any(e => e.EndsWith(".mrpack", StringComparison.OrdinalIgnoreCase));
+            if (isModpackImport)
+            {
+                throw new InvalidDataException("这是一个整合包（Modrinth .mrpack 或 PCL 等启动器导出的导入包），不是 MChub 版本归档 ZIP。请到「整合包」页面点击「选择整合包文件…」导入。");
+            }
+
             throw new InvalidDataException("压缩包里没有找到可用的版本 JSON（需要 <版本号>/<版本号>.json 或根目录的 <版本号>.json）。");
         }
 

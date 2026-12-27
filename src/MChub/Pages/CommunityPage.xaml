@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MChub.Pages.CommunityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:MChub.Pages">
+
+    <ScrollViewer>
+        <StackPanel Padding="28" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="社区" Style="{StaticResource PageTitleStyle}" />
+                <TextBlock x:Name="PageSubtitleText" Style="{StaticResource MutedTextStyle}" />
+            </StackPanel>
+
+            <InfoBar x:Name="MessageBar" IsOpen="False" IsClosable="True" />
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="MChub 平台账号" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock x:Name="HubStatusText" Style="{StaticResource MutedTextStyle}" />
+
+                    <StackPanel x:Name="LoginPanel" Spacing="8">
+                        <TextBox x:Name="ServerUrlBox" Header="服务器地址" PlaceholderText="http://127.0.0.1:5080" />
+                        <TextBox x:Name="EmailBox" Header="邮箱" PlaceholderText="you@example.com" />
+                        <PasswordBox x:Name="PasswordBox" Header="密码" />
+                        <TextBox x:Name="UsernameBox" Header="用户名（仅注册时填写，2–16 位字母/数字/下划线）" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="LoginButton" Content="登录" Style="{StaticResource AccentButtonStyle}" Click="OnLoginClick" />
+                            <Button x:Name="RegisterButton" Content="注册" Style="{StaticResource GhostButtonStyle}" Click="OnRegisterClick" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel x:Name="ProfilePanel" Spacing="8" Visibility="Collapsed">
+                        <TextBlock x:Name="ProfileNameText" Style="{StaticResource SectionTitleStyle}" FontSize="18" />
+                        <TextBlock x:Name="ProfileMetaText" Style="{StaticResource MutedTextStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="刷新资料" Click="OnRefreshProfileClick" Style="{StaticResource GhostButtonStyle}" />
+                            <Button Content="退出登录" Click="OnLogoutClick" Style="{StaticResource GhostButtonStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="FriendsCard" Style="{StaticResource CardBorderStyle}" Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="好友" Style="{StaticResource SectionTitleStyle}" />
+                        <Button Grid.Column="1" Content="刷新" Click="OnRefreshFriendsClick" Style="{StaticResource GhostButtonStyle}" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="FriendNameBox" Header="添加好友：对方用户名" PlaceholderText="例如 Player123" />
+                        <Button Grid.Column="1" Content="发送请求" Click="OnAddFriendClick" Style="{StaticResource AccentButtonStyle}"
+                                VerticalAlignment="Bottom" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <TextBlock Text="待处理请求" Style="{StaticResource MutedTextStyle}" FontWeight="SemiBold" />
+                    <TextBlock x:Name="RequestsEmptyText" Text="暂无待处理请求。" Style="{StaticResource MutedTextStyle}" />
+                    <ItemsControl x:Name="RequestsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:RequestRow">
+                                <Grid Padding="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Display}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="接受" Tag="{x:Bind}" Click="OnAcceptRequestClick"
+                                            Style="{StaticResource GhostButtonStyle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="好友列表" Style="{StaticResource MutedTextStyle}" FontWeight="SemiBold" />
+                    <TextBlock x:Name="FriendsEmptyText" Text="还没有好友，先添加一个吧。" Style="{StaticResource MutedTextStyle}" />
+                    <ItemsControl x:Name="FriendsList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:FriendRow">
+                                <Grid Padding="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Display}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="私聊" Tag="{x:Bind}" Click="OnChatClick"
+                                            Style="{StaticResource GhostButtonStyle}" Margin="0,0,8,0" />
+                                    <Button Grid.Column="2" Content="删除" Tag="{x:Bind}" Click="OnRemoveFriendClick"
+                                            Style="{StaticResource GhostButtonStyle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="ChatCard" Style="{StaticResource CardBorderStyle}" Visibility="Collapsed">
+                <StackPanel Spacing="8">
+                    <TextBlock x:Name="ChatTitleText" Text="私聊" Style="{StaticResource SectionTitleStyle}" />
+                    <ListView x:Name="ChatList" Style="{StaticResource TechListViewStyle}" Height="220" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="ChatBox" PlaceholderText="输入消息（1–2000 字）" Width="420" />
+                        <Button Content="发送" Click="OnSendMessageClick" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Content="刷新" Click="OnRefreshChatClick" Style="{StaticResource GhostButtonStyle}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

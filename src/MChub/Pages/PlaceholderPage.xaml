@@ -1,0 +1,42 @@
+<Page
+    x:Class="MChub.Pages.PlaceholderPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock x:Name="TitleText" FontSize="24" FontWeight="SemiBold" />
+            <TextBlock x:Name="SubtitleText" TextWrapping="Wrap" Opacity="0.7" />
+            <ItemsControl x:Name="ModuleList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Margin="0,0,0,12"
+                            Padding="16"
+                            CornerRadius="8"
+                            BorderThickness="1"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            Background="{ThemeResource LayerFillColorDefaultBrush}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                <ItemsControl ItemsSource="{Binding PendingApis}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="12" Opacity="0.7" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock
+                Text="Phase 0 为纯本地原型：以上接口均未实现，页面不会发起任何网络请求，也不会连接 MChub 后端。"
+                TextWrapping="Wrap" FontSize="12" Opacity="0.6" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>
