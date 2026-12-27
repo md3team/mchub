@@ -27,6 +27,19 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddSingleton<PasswordHasher>();
 builder.Services.AddSingleton<JwtService>();
 
+// v9.0：MChub 隧道（P2P 中转）配置与中继服务
+var tunnelOptions = new TunnelOptions
+{
+    Port = builder.Configuration.GetValue<int?>("Tunnel:Port") ?? 8101,
+    PublicHost = builder.Configuration["Tunnel:PublicHost"] ?? "189.24.77.6",
+    LocalJoinPort = builder.Configuration.GetValue<int?>("Tunnel:LocalJoinPort") ?? 25566,
+};
+TunnelRuntime.Options = tunnelOptions;
+TunnelRuntime.Registry = new TunnelRegistry();
+builder.Services.AddSingleton(tunnelOptions);
+builder.Services.AddSingleton(TunnelRuntime.Registry);
+builder.Services.AddHostedService<TunnelRelayService>();
+
 // Modrinth 代理用的命名 HttpClient（BaseUrl / User-Agent 来自 appsettings）
 var modrinthBaseUrl = (builder.Configuration["Modrinth:BaseUrl"] ?? "https://api.modrinth.com/v2").TrimEnd('/') + "/";
 var modrinthUserAgent = builder.Configuration["Modrinth:UserAgent"] ?? "MChub/1.0";
@@ -317,6 +330,7 @@ app.MapAdminNotifyEndpoints();
 app.MapComplianceEndpoints();
 app.MapGroupEndpoints();
 app.MapMailEndpoints();
+app.MapGrowthEndpoints();
 
 app.Run();
 

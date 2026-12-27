@@ -396,7 +396,9 @@ public static class Compliance
 /// <summary>短时请求限流：同一 IP 60 秒内超过阈值 → 该 IP 临时封禁 15 分钟（用于 Ban-IP 条件二）。</summary>
 public static class IpRateLimiter
 {
-    public const int LimitPerMinute = 200;
+        // v9.0：放宽到 600 次/分钟（10 次/秒）。200 太紧：经验/成就循环上报（如 300 次启动成就）会误伤正常用户，
+        // 仍能拦住短时高频刷接口（超过后临时封 IP 15 分钟）。
+        public const int LimitPerMinute = 600;
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
     private static readonly ConcurrentDictionary<string, Queue<DateTimeOffset>> Hits = new();
 

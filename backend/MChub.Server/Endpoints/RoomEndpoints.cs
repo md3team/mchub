@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using MChub.Server.Auth;
 using MChub.Server.Data;
+using MChub.Server.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace MChub.Server.Endpoints;
@@ -28,7 +29,13 @@ public sealed record RoomDto(
     string OwnerName,
     int MemberCount,
     bool HasPassword,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    int? LanPort = null,
+    bool TunnelEnabled = false,
+    string? TunnelHost = null,
+    int TunnelPort = 0,
+    bool TunnelOnline = false,
+    int TunnelLocalPort = 0);
 
 public sealed record RoomMemberDto(
     Guid UserId,
@@ -40,6 +47,8 @@ public sealed record RoomMemberDto(
     bool Online);
 
 public sealed record RoomDetailDto(RoomDto Room, IReadOnlyList<RoomMemberDto> Members);
+
+public sealed record TunnelStartRequest(int? LanPort);
 
 /// <summary>联机房间：创建 / 列表 / 加入 / 离开 / 心跳 / 成员。</summary>
 /// <remarks>
@@ -69,6 +78,27 @@ public static class RoomEndpoints
                     .Select(m => m.RoomId)
                     .ToListAsync();
                 rooms = await roomsQuery.Where(r => roomIds.Contains(r.Id)).ToListAsync();
+            }
+            else if (string.Equals(scope, "friends", StringComparison.OrdinalIgnoreCase))
+            {
+                // v9：好友联机 —— 好友（accepted）拥有或加入的未关闭房间
+                var me = userId.Value;
+                var fr = await db.FriendRequests.AsNoTracking()
+                    .Where(f => f.Status == "accepted" && (f.FromUserId == me || f.ToUserId == me))
+                    .ToListAsync();
+                var friendIds = fr.Select(f => f.FromUserId == me ? f.ToUserId : f.FromUserId).Distinct().ToList();
+                if (friendIds.Count == 0)
+                {
+                    rooms = new List<Room>();
+                }
+                else
+                {
+                    var friendRoomIds = await db.RoomMembers.AsNoTracking()
+                        .Where(m => friendIds.Contains(m.UserId))
+                        .Select(m => m.RoomId)
+                        .ToListAsync();
+                    rooms = await roomsQuery.Where(r => friendIds.Contains(r.OwnerId) || friendRoomIds.Contains(r.Id)).ToListAsync();
+                }
             }
             else
             {
@@ -219,6 +249,10 @@ public static class RoomEndpoints
             if (room.OwnerId == userId.Value)
             {
                 room.IsClosed = true;
+                room.TunnelEnabled = false;
+                room.HostSecret = null;
+                room.LanPort = null;
+                TunnelRuntime.Registry.UnregisterRoom(room.Id);
             }
 
             room.LastActiveAt = DateTimeOffset.UtcNow;
@@ -239,6 +273,10 @@ public static class RoomEndpoints
             }
 
             room.IsClosed = true;
+            room.TunnelEnabled = false;
+            room.HostSecret = null;
+            room.LanPort = null;
+            TunnelRuntime.Registry.UnregisterRoom(room.Id);
             await db.SaveChangesAsync();
             return Results.Ok(new { status = "closed" });
         });
@@ -270,6 +308,66 @@ public static class RoomEndpoints
             if (room is null) return Results.NotFound(new { error = "房间不存在。" });
 
             return Results.Ok(await ToMemberDtosAsync(db, id));
+        });
+
+        // ---------- v9.0：MChub 隧道（房主先「对局域网开放」，再开启隧道）----------
+        group.MapPost("/{id:guid}/tunnel/start", async (Guid id, TunnelStartRequest request, HttpContext context, AppDbContext db) =>
+        {
+            var userId = context.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var room = await db.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+            if (room is null) return Results.NotFound(new { error = "房间不存在。" });
+            if (room.IsClosed) return Results.BadRequest(new { error = "房间已关闭。" });
+            if (room.OwnerId != userId.Value)
+            {
+                return Results.Json(new { error = "只有房主可以开启隧道。" }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            var lanPort = request.LanPort ?? 0;
+            if (lanPort is < 1 or > 65535)
+            {
+                return Results.BadRequest(new { error = "请填写游戏「对局域网开放」时显示的端口号（1-65535）。" });
+            }
+
+            var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+            room.LanPort = lanPort;
+            room.TunnelEnabled = true;
+            room.HostSecret = secret;
+            room.LastActiveAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+            TunnelRuntime.Registry.RegisterRoom(room.Id, secret);
+
+            return Results.Ok(new
+            {
+                ok = true,
+                roomId = room.Id,
+                lanPort,
+                host = TunnelRuntime.Options.PublicHost,
+                port = TunnelRuntime.Options.Port,
+                localJoinPort = TunnelRuntime.Options.LocalJoinPort,
+                secret,
+            });
+        });
+
+        group.MapPost("/{id:guid}/tunnel/stop", async (Guid id, HttpContext context, AppDbContext db) =>
+        {
+            var userId = context.GetUserId();
+            if (userId is null) return Results.Unauthorized();
+
+            var room = await db.Rooms.FirstOrDefaultAsync(r => r.Id == id);
+            if (room is null) return Results.NotFound(new { error = "房间不存在。" });
+            if (room.OwnerId != userId.Value)
+            {
+                return Results.Json(new { error = "只有房主可以关闭隧道。" }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            room.TunnelEnabled = false;
+            room.HostSecret = null;
+            room.LanPort = null;
+            TunnelRuntime.Registry.UnregisterRoom(room.Id);
+            await db.SaveChangesAsync();
+            return Results.Ok(new { ok = true });
         });
     }
 
@@ -312,7 +410,13 @@ public static class RoomEndpoints
             ownerName,
             memberCount,
             room.PasswordHash is not null,
-            room.CreatedAt);
+            room.CreatedAt,
+            room.LanPort,
+            room.TunnelEnabled,
+            TunnelRuntime.Options.PublicHost,
+            TunnelRuntime.Options.Port,
+            room.TunnelEnabled && TunnelRuntime.Registry.IsOnline(room.Id),
+            TunnelRuntime.Options.LocalJoinPort);
 
     private static async Task<List<RoomMemberDto>> ToMemberDtosAsync(AppDbContext db, Guid roomId)
     {

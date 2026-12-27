@@ -10,7 +10,8 @@ internal static class Program
     {
         try
         {
-            Application.SetHighDpiMode(HighDpiMode.DpiUnaware);
+            // issue #9：高缩放屏幕（125%/150%）必须使用 DPI 感知，否则 Windows 会把整个窗口位图拉伸导致文字发虚。
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             ApplicationConfiguration.Initialize();
             App.LoadLocal();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

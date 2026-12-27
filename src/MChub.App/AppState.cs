@@ -228,8 +228,15 @@ public sealed class AppSettings
     public bool ShowReligionTerms { get; set; }
     public string VersionIsolation { get; set; } = "isolated";
     public int DownloadSpeedLimitKb { get; set; }
+    /// <summary>下载 UI 物理动效档位：off（默认）/ low（10FPS）/ high（30FPS）/ max（60FPS）。v9。</summary>
+    public string DownloadMotion { get; set; } = "off";
     public double MemoryGb { get; set; } = 4;
     public string Signature { get; set; } = "";
+    /// <summary>联机设置（v9）：创建房间的默认值。</summary>
+    public int RoomDefaultMaxPlayers { get; set; } = 8;
+    public bool RoomDefaultVerifyOfficial { get; set; }
+    public bool RoomDefaultTunnel { get; set; } = true;
+    public bool RoomAutoAcceptFriends { get; set; }
 }
 
 public sealed class SavedAccount
@@ -348,6 +355,61 @@ public static class App
         try
         {
             await Api.SendAsync(HttpMethod.Post, "api/me/online-status", new { status = GameRunning ? "single" : "" }, auth: true, timeoutMs: 6000, retry: false);
+        }
+        catch { }
+    }
+    // ---- v9 成长 / 成就 ----
+    /// <summary>最近一次 /api/growth 快照（等级/经验/今日来源/成就）。</summary>
+    public static System.Text.Json.JsonElement? Growth;
+    public static event Action? GrowthChanged;
+    public static event Action<string>? AchievementUnlocked;
+    public static void RaiseGrowth() => GrowthChanged?.Invoke();
+    private static void RaiseUnlocked(System.Text.Json.JsonElement res)
+    {
+        foreach (var a in res.Arr("unlocked"))
+        {
+            var name = a.Str("name", "");
+            if (name.Length > 0) { try { AchievementUnlocked?.Invoke(name); } catch { } }
+        }
+    }
+    public static async Task<System.Text.Json.JsonElement?> FetchGrowthAsync()
+    {
+        if (User is null || string.IsNullOrWhiteSpace(Api.Token)) return null;
+        try
+        {
+            var g = await Api.SendAsync(HttpMethod.Get, "api/growth", null, auth: true, timeoutMs: 8000, retry: false);
+            Growth = g; RaiseGrowth();
+            return g;
+        }
+        catch { return null; }
+    }
+    public static async Task ReportGrowthEventAsync(string key, int count = 1)
+    {
+        if (User is null || string.IsNullOrWhiteSpace(Api.Token)) return;
+        try
+        {
+            var r = await Api.SendAsync(HttpMethod.Post, "api/growth/event", new { key, count }, auth: true, timeoutMs: 8000, retry: false);
+            RaiseUnlocked(r);
+        }
+        catch { }
+    }
+    public static async Task ReportLaunchAsync()
+    {
+        if (User is null || string.IsNullOrWhiteSpace(Api.Token)) return;
+        try
+        {
+            var r = await Api.SendAsync(HttpMethod.Post, "api/growth/launch", new { }, auth: true, timeoutMs: 8000, retry: false);
+            RaiseUnlocked(r);
+        }
+        catch { }
+    }
+    public static async Task ReportWorldAsync(int minutes)
+    {
+        if (User is null || string.IsNullOrWhiteSpace(Api.Token)) return;
+        try
+        {
+            var r = await Api.SendAsync(HttpMethod.Post, "api/growth/world", new { minutes }, auth: true, timeoutMs: 8000, retry: false);
+            RaiseUnlocked(r);
         }
         catch { }
     }

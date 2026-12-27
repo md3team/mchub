@@ -8,14 +8,28 @@ using MChub.App.Pages;
 namespace MChub.App;
 
 /// <summary>原生桌面壳主窗口：自绘顶栏 + 左侧导航 + 页面宿主 + 启动闪屏 + Toast。</summary>
-public sealed class MainForm : Form, IWindowHost, IPageHost
+public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
 {
-    public const string AppVersion = "v8.0.0";
+    public const string AppVersion = "v9.0.0";
 
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+    [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
+    [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
     private const int WM_NCLBUTTONDOWN = 0xA1;
+    private const int WM_HOTKEY = 0x0312;
+    private const int WM_LBUTTONDOWN = 0x0201, WM_RBUTTONDOWN = 0x0204, WM_KEYDOWN = 0x0100;
     private const int HTCAPTION = 2;
+    private const int HotkeyOverlay = 0x4D43;
+    private const int HotkeyOverlayAlt = 0x4D44;
+    private const uint MOD_SHIFT = 0x0004, MOD_CONTROL = 0x0002, MOD_ALT = 0x0001;
+    private const uint VK_TAB = 0x09, VK_O = 0x4F;
+    private OverlayForm? _overlay;
+    private System.Windows.Forms.Timer? _worldTimer;
+    private int _worldTicks;
+    private int _clickCount;
+    private DateTime _clickAt = DateTime.MinValue;
+    private DateTime _lastActivityGame = DateTime.MinValue;
 
     private readonly TopBar _top;
     private readonly NavSidebar _nav;
@@ -34,6 +48,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
     private string _splashText = "";
     private DateTime _bootAt;
     private bool _firstShow = true;
+    private readonly float _dpiK = 1f;
 
     public Bridge Bridge => _bridge;
     public Form Window => this;
@@ -50,13 +65,15 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.ResizeRedraw, true);
         Font = Ui.F(9.5f);
         Icon = AppIcon.WindowIcon();
-        MinimumSize = new Size(1020, 680);
+        // issue #9：DPI 感知后按系统缩放比放大窗口尺寸，保持与 96 DPI 设计稿一致的逻辑大小（文字不再被位图拉伸）。
+        try { _dpiK = Math.Max(1f, DeviceDpi / 96f); } catch { _dpiK = 1f; }
+        MinimumSize = new Size((int)Math.Round(1020 * _dpiK), (int)Math.Round(680 * _dpiK));
         MaximizedBounds = Screen.FromPoint(Cursor.Position).WorkingArea;
         try
         {
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
-            var w = Math.Clamp(App.Config.WindowWidth > 0 ? App.Config.WindowWidth : 1280, 1020, wa.Width);
-            var h = Math.Clamp(App.Config.WindowHeight > 0 ? App.Config.WindowHeight : 860, 680, Math.Min(wa.Height - 8, 1000));
+            var w = Math.Clamp((int)Math.Round((App.Config.WindowWidth > 0 ? App.Config.WindowWidth : 1280) * _dpiK), MinimumSize.Width, wa.Width);
+            var h = Math.Clamp((int)Math.Round((App.Config.WindowHeight > 0 ? App.Config.WindowHeight : 860) * _dpiK), MinimumSize.Height, Math.Min(wa.Height - 8, (int)Math.Round(1000 * _dpiK)));
             var x = App.Config.WindowX >= 0 && App.Config.WindowX + 200 < wa.Right ? App.Config.WindowX : wa.Left + (wa.Width - w) / 2;
             var y = App.Config.WindowY >= 0 && App.Config.WindowY + 120 < wa.Bottom ? App.Config.WindowY : Math.Max(wa.Top, wa.Top + (wa.Height - h) / 2);
             if (x < wa.Left - 10) x = wa.Left;
@@ -66,7 +83,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
             Bounds = new Rectangle(x, y, w, h);
             if (App.Config.WindowMaximized) WindowState = FormWindowState.Maximized;
         }
-        catch { Size = new Size(1280, 860); }
+        catch { Size = new Size((int)Math.Round(1280 * _dpiK), (int)Math.Round(860 * _dpiK)); }
 
         _host = new Panel { Dock = DockStyle.Fill, BackColor = p.Bg };
         _nav = new NavSidebar();
@@ -107,7 +124,12 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
         Resize += (_, _) => { _top.IsMaximized = WindowState == FormWindowState.Maximized; _top.Invalidate(); if (_splash.Visible) _splash.Invalidate(); };
         FormClosing += OnFormClosing;
         KeyPreview = true;
-        KeyDown += (_, e) => { if (e.KeyCode == Keys.F5 && _booted) { _ = RefreshVersionsAsync(); if (_current is not null) _current.Rebuild(); } };
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.F5 && _booted) { _ = RefreshVersionsAsync(); if (_current is not null) _current.Rebuild(); }
+            else if (e.KeyCode == Keys.Tab && e.Modifiers == Keys.Shift && _booted) { ToggleOverlay(); e.Handled = true; e.SuppressKeyPress = true; }
+        };
+        try { Application.AddMessageFilter(this); } catch { }
     }
 
     // ------------------------------------------------------------ IWindowHost
@@ -143,6 +165,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        TryRegisterHotkeys();
         _bridge = new Bridge(json =>
         {
             try { _service?.OnMessage(json); }
@@ -156,6 +179,89 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
             else _bridge.Handle(json);
         }, App.Config, this);
         App.Bridge = _bridge;
+    }
+
+    // ------------------------------------------------------------ v9：叠加页热键 / 连点计数 / 世界计时
+    private void TryRegisterHotkeys()
+    {
+        try
+        {
+            if (!RegisterHotKey(Handle, HotkeyOverlay, MOD_SHIFT, VK_TAB))
+                RegisterHotKey(Handle, HotkeyOverlayAlt, MOD_CONTROL | MOD_ALT, VK_O);
+        }
+        catch { }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_HOTKEY && _booted)
+        {
+            var id = m.WParam.ToInt32();
+            if (id == HotkeyOverlay || id == HotkeyOverlayAlt) { ToggleOverlay(); return; }
+        }
+        base.WndProc(ref m);
+    }
+
+    /// <summary>全局热键失败时的兜底：窗口内 Shift+Tab 也可呼出叠加页。</summary>
+    public bool PreFilterMessage(ref Message m)
+    {
+        try
+        {
+            if (!_booted || IsDisposed) return false;
+            if (m.Msg == WM_LBUTTONDOWN || m.Msg == WM_RBUTTONDOWN || m.Msg == WM_KEYDOWN)
+            {
+                var now = DateTime.Now;
+                if ((now - _clickAt).TotalSeconds > 3) _clickCount = 0;
+                _clickAt = now;
+                _clickCount++;
+                if (_clickCount >= 100)
+                {
+                    _clickCount = 0;
+                    _ = App.ReportGrowthEventAsync("click", 100);
+                }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    /// <summary>呼出 / 关闭游戏内叠加页（Shift+Tab 或账号菜单）。</summary>
+    public void ToggleOverlay()
+    {
+        if (_overlay is null || _overlay.IsDisposed) _overlay = new OverlayForm(this);
+        _overlay.Toggle();
+    }
+
+    /// <summary>从叠加页返回主界面。</summary>
+    public void ShowFromOverlay()
+    {
+        try
+        {
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Show(); Activate(); BringToFront();
+        }
+        catch { }
+    }
+
+    private void StartWorldTimer()
+    {
+        StopWorldTimer();
+        _worldTicks = 0;
+        _lastActivityGame = DateTime.Now;
+        _worldTimer = new System.Windows.Forms.Timer { Interval = 60000 };
+        _worldTimer.Tick += async (_, _) =>
+        {
+            if (!App.GameRunning) { StopWorldTimer(); return; }
+            _worldTicks++;
+            try { await App.ReportWorldAsync(1); } catch { }
+        };
+        _worldTimer.Start();
+    }
+
+    private void StopWorldTimer()
+    {
+        try { _worldTimer?.Stop(); _worldTimer?.Dispose(); } catch { }
+        _worldTimer = null;
     }
 
     protected override async void OnShown(EventArgs e)
@@ -250,6 +356,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
         ApplyUserTheme();
         await SyncAfterLoginAsync();
         _ = App.ReportOnlineStatusAsync();
+        _ = App.FetchGrowthAsync();
         try { _nav.Invalidate(); _top.Crumb = CrumbFor(_route); _top.Invalidate(); } catch { }
         if (_current is not null) _current.Rebuild();
         if (App.User is not null && !App.User.RulesAccepted)
@@ -395,6 +502,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
             cms.Items.Add(new ToolStripSeparator());
             cms.Items.Add(Ui.T("nav.profile"), null, (_, _) => OpenProfile(u.Username));
             cms.Items.Add(Ui.T("nav.settings"), null, (_, _) => Navigate("settings", "account"));
+            cms.Items.Add("游戏内叠加页（Shift+Tab）", null, (_, _) => ToggleOverlay());
             cms.Items.Add("社区规则与隐私协议", null, (_, _) => _ = ShowRulesDialogAsync(requireAccept: false));
             cms.Items.Add(new ToolStripSeparator());
             cms.Items.Add(Ui.T("settings.logout"), null, (_, _) => DoLogout());
@@ -607,6 +715,8 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
                 App.LaunchMessage = "";
                 App.RaiseGame();
                 _ = App.ReportOnlineStatusAsync();
+                StartWorldTimer();
+                _ = App.ReportLaunchAsync();
                 Toast(I18n.T("start.gameStarted", ("version", App.RunningVersion ?? "")));
                 break;
             case "game-log":
@@ -621,6 +731,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
                 App.GameRunning = false; App.GameStarting = false; App.GameStopping = false;
                 App.RunningVersion = null;
                 App.RaiseGame();
+                StopWorldTimer();
                 _ = App.ReportOnlineStatusAsync();
                 if (!root.Bool("cancelled"))
                     Toast(I18n.T("start.gameExited", ("code", root.Str("code", "0"))));
@@ -786,13 +897,17 @@ public sealed class MainForm : Form, IWindowHost, IPageHost
             if (WindowState == FormWindowState.Normal)
             {
                 App.Config.WindowX = Left; App.Config.WindowY = Top;
-                App.Config.WindowWidth = Width; App.Config.WindowHeight = Height;
+                App.Config.WindowWidth = (int)Math.Round(Width / _dpiK); App.Config.WindowHeight = (int)Math.Round(Height / _dpiK);
             }
             App.Config.WindowMaximized = WindowState == FormWindowState.Maximized;
             App.Config.Save();
             App.SaveLocal();
         }
         catch { }
+        try { UnregisterHotKey(Handle, HotkeyOverlay); UnregisterHotKey(Handle, HotkeyOverlayAlt); } catch { }
+        try { Application.RemoveMessageFilter(this); } catch { }
+        try { StopWorldTimer(); } catch { }
+        try { _overlay?.ForceClose(); _overlay?.Dispose(); } catch { }
         try { _service?.Dispose(); } catch { }
         try { _toastTimer.Dispose(); _splashTimer.Dispose(); _presenceTimer.Dispose(); } catch { }
     }

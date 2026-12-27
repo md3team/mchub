@@ -58,6 +58,9 @@ public static class SupportEndpoints
             row.UsedAt = now;
             user.SupportExpiresAt = SupportLifecycle.ComputeExpiry(user, row.SupportDays, now);
             user.IsSupport = true;
+            // v9.0：成为 Support 一次性 +200 经验，并解锁「Support 专属，我喜欢」成就
+            await GrowthService.SupportAsync(db, user, now);
+            await GrowthService.EvaluateAsync(db, user, now);
             await db.SaveChangesAsync();
             return Results.Ok(new { isSupport = true, supportExpiresAt = user.SupportExpiresAt });
         });

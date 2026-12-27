@@ -77,7 +77,8 @@ public static class AuthEndpoints
             var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             if (user is null || !hasher.Verify(request.Password ?? string.Empty, user.PasswordHash, user.PasswordSalt))
             {
-                return Results.Unauthorized();
+                // 说明：登录失败必须带明确错误体——空 401 会被客户端归类为「登录状态已失效」，误导用户（issue #8）。
+                return Results.Json(new { error = "邮箱或密码不正确。请检查邮箱拼写与密码（管理员邮箱为 用户名@mchub.local）。" }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
             var now = DateTimeOffset.UtcNow;
@@ -98,7 +99,7 @@ public static class AuthEndpoints
             SupportLifecycle.Normalize(user, now);
             user.LastSeenAt = now;
             user.LastIp = context.GetClientIp();
-            DailyExp.Grant(db, user);
+            await GrowthService.ActiveAsync(db, user, now);
             await db.SaveChangesAsync();
 
             // v8.0：登录时也做境外 IP 三振判定（Bearer 中间件此时还没看到令牌）
@@ -111,6 +112,8 @@ public static class AuthEndpoints
                     statusCode: 403);
             }
 
+            await GrowthService.EvaluateAsync(db, user, now);
+            await db.SaveChangesAsync();
             return Results.Ok(await IssueAsync(user, db, jwt));
         });
 
@@ -119,18 +122,20 @@ public static class AuthEndpoints
             var token = await db.RefreshTokens.FirstOrDefaultAsync(t => t.Token == request.RefreshToken);
             if (token is null || token.ExpiresAt <= DateTimeOffset.UtcNow)
             {
-                return Results.Unauthorized();
+                return Results.Json(new { error = "登录已过期，请重新登录。" }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == token.UserId);
             if (user is null || AccountState.IsDeleted(user) || AccountState.IsBannedActive(user, DateTimeOffset.UtcNow))
             {
-                return Results.Unauthorized();
+                return Results.Json(new { error = "登录状态已失效，请重新登录。" }, statusCode: StatusCodes.Status401Unauthorized);
             }
 
             db.RefreshTokens.Remove(token);
-            SupportLifecycle.Normalize(user, DateTimeOffset.UtcNow);
-            DailyExp.Grant(db, user);
+            var nowRefresh = DateTimeOffset.UtcNow;
+            SupportLifecycle.Normalize(user, nowRefresh);
+            await GrowthService.ActiveAsync(db, user, nowRefresh);
+            await GrowthService.EvaluateAsync(db, user, nowRefresh);
             return Results.Ok(await IssueAsync(user, db, jwt));
         });
 
@@ -147,11 +152,11 @@ public static class AuthEndpoints
                 return Results.Unauthorized();
             }
 
-            var changed = SupportLifecycle.Normalize(user, DateTimeOffset.UtcNow);
-            if (DailyExp.Grant(db, user))
-            {
-                changed = true;
-            }
+            var nowMe = DateTimeOffset.UtcNow;
+            var changed = SupportLifecycle.Normalize(user, nowMe);
+            await GrowthService.ActiveAsync(db, user, nowMe);
+            await GrowthService.EvaluateAsync(db, user, nowMe);
+            changed = true;
 
             if (changed)
             {

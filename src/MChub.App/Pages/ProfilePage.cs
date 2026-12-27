@@ -21,9 +21,17 @@ public sealed class ProfilePage : PageBase
         _profile = null; _error = "";
         Rebuild();
         _ = LoadAsync();
+        _ = App.FetchGrowthAsync();
+        _ = RefreshGrowthAsync();
     }
 
     public override void OnHide() { _seq++; }
+
+    private async Task RefreshGrowthAsync()
+    {
+        await Task.Delay(250);
+        try { if (Visible && _username is null) Rebuild(); } catch { }
+    }
 
     private string TargetName => !string.IsNullOrWhiteSpace(_username) ? _username! : (App.User?.Username ?? "");
 
@@ -184,9 +192,65 @@ public sealed class ProfilePage : PageBase
             Ui.Text(g, join.Length > 0 ? "注册时间 " + join : "", Ui.F(9f), p.Muted, new RectangleF(156, 138, 360, 22));
             Ui.Text(g, "个性签名：" + (sig.Length > 0 ? sig : "还没有个性签名。"), Ui.F(9.6f), sig.Length > 0 ? p.Text : p.Faint, new RectangleF(156, 166, w - 190, 24));
             // 等级/经验小字说明
-            Ui.Text(g, "每日首次登录自动获得经验：普通 +10 EXP，Support +15 EXP。", Ui.F(8.6f), p.Faint, new RectangleF(28, 198, w - 56, 20));
+            Ui.Text(g, "经验来源：活跃天 +10~20 EXP、与好友互发 10 条消息 +10、打开世界 5 分钟 +10、成为 Support +200（每日首次触发才发放）。", Ui.F(8.4f), p.Faint, new RectangleF(28, 198, w - 56, 20));
         };
         _y += hh + 14;
+
+        // 成长与成就（本人）
+        if (isSelf)
+        {
+            var gr = App.Growth;
+            var grown = gr is { ValueKind: JsonValueKind.Object };
+            var ch = grown ? 366 : 100;
+            var gc = Card(PX, _y, w, ch);
+            gc.Paint += (_, e) =>
+            {
+                var p = ThemeManager.Pal; var g = e.Graphics;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                Ui.Text(g, "成长与成就", Ui.F(11f, true), p.Text, new RectangleF(20, 12, 300, 24));
+                Ui.Text(g, "活跃天、与好友互发消息、每天打开世界都能获得经验；成就会在解锁时弹出通知，仅自己可见。", Ui.F(8.8f), p.Faint, new RectangleF(20, 40, w - 40, 20));
+                var gq = App.Growth;
+                if (gq is not { ValueKind: JsonValueKind.Object } gv)
+                {
+                    Ui.Text(g, "正在加载成长数据…", Ui.F(9.4f), p.Muted, new RectangleF(20, 64, w - 40, 22));
+                    return;
+                }
+                var okC = Color.FromArgb(110, 210, 170);
+                var lv = gv.Int("level", 1); var ex = gv.Int("experience", 0);
+                var inLv = gv.Int("inLevel", 0); var need = Math.Max(1, gv.Int("need", 60));
+                var unl = gv.Int("unlockedCount", 0); var tot = Math.Max(1, gv.Int("totalCount", 12));
+                Ui.Text(g, "Lv." + lv + "    经验 " + ex + " EXP", Ui.F(11.5f, true), p.Text, new RectangleF(20, 66, 360, 24));
+                var bar = new RectangleF(20, 96, w - 40, 10);
+                Ui.FillRound(g, bar, p.CardAlt, 5);
+                var frac = Math.Clamp(inLv / (double)need, 0, 1);
+                if (frac > 0.01) Ui.FillRound(g, new RectangleF(bar.X, bar.Y, Math.Max(10, (float)(bar.Width * frac)), bar.Height), p.Accent, 5);
+                Ui.Text(g, "本级 " + inLv + " / " + need + " EXP，升到下一级还需 " + Math.Max(0, need - inLv) + " EXP（升级所需 y = 50x + 10，x ≤ 9；y = 100，x ≥ 9）", Ui.F(8.6f), p.Muted, new RectangleF(20, 112, w - 40, 20));
+                void Src(float sy, string label, string prog, bool done, string hint)
+                {
+                    Ui.Text(g, (done ? "✓ " : "○ ") + label, Ui.F(9.6f, true), done ? okC : p.Text, new RectangleF(20, sy, 180, 22));
+                    Ui.Text(g, prog, Ui.F(9f, true), done ? okC : p.Muted, new RectangleF(200, sy, 170, 22));
+                    Ui.Text(g, hint, Ui.F(8.4f), p.Faint, new RectangleF(380, sy, w - 400, 22));
+                }
+                Src(144, "活跃天", gv.Bool("todayActive") ? "已领取" : "待领取", gv.Bool("todayActive"), "每日首次登录（或打开任意页面）自动 +10~20 EXP");
+                Src(172, "好友互发消息", gv.Int("chatCount", 0) + " / 10 条", gv.Bool("todayChat"), "今日与好友互发满 10 条消息 +10 EXP");
+                Src(200, "每天打开世界", gv.Int("worldMinutes", 0) + " / 5 分钟", gv.Bool("todayWorld"), "今日打开世界累计满 5 分钟 +10 EXP");
+                // 成就
+                Ui.Text(g, "成就  " + unl + " / " + tot, Ui.F(10.5f, true), p.Text, new RectangleF(20, 238, 300, 22));
+                var abar = new RectangleF(20, 266, w - 40, 10);
+                Ui.FillRound(g, abar, p.CardAlt, 5);
+                if (unl > 0) Ui.FillRound(g, new RectangleF(abar.X, abar.Y, Math.Max(10, (float)(abar.Width * unl / tot)), abar.Height), okC, 5);
+                var names = new List<string>();
+                var lockedCount = 0;
+                foreach (var a in gv.Arr("achievements"))
+                {
+                    if (a.Bool("unlocked")) names.Add(a.Str("name", ""));
+                    else lockedCount++;
+                }
+                Ui.Text(g, names.Count > 0 ? "已解锁：" + string.Join("、", names.Take(10)) + (names.Count > 10 ? " …" : "") : "还没有解锁成就：累计登录 30 天、等级达到 10 级、拥有 10 个好友……都在等你。", Ui.F(8.8f), names.Count > 0 ? p.Text : p.Muted, new RectangleF(20, 284, w - 40, 40));
+                Ui.Text(g, "未解锁 " + lockedCount + " 项（部分为隐藏成就，解锁前不显示条件与名称）。", Ui.F(8.4f), p.Faint, new RectangleF(20, 332, w - 40, 20));
+            };
+            _y += ch + 14;
+        }
 
         // 支持者权益
         var sc = Card(PX, _y, w, 88);

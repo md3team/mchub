@@ -136,6 +136,9 @@ public static class SocialEndpoints
             var friendRequest = new FriendRequest { FromUserId = me, ToUserId = target.Id };
             db.FriendRequests.Add(friendRequest);
             await db.SaveChangesAsync();
+            // v9.0：收到好友申请 → 评估对方「大明星」成就
+            await GrowthService.EvaluateAsync(db, target, DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
             return Results.Created($"/api/friends/requests/{friendRequest.Id}", new { friendRequest.Id });
         });
 
@@ -158,6 +161,13 @@ public static class SocialEndpoints
             }
 
             request.Status = "accepted";
+            var nowAccept = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync();
+            var pair = await db.Users.Where(u => u.Id == request.FromUserId || u.Id == request.ToUserId).ToListAsync();
+            foreach (var pairUser in pair)
+            {
+                await GrowthService.EvaluateAsync(db, pairUser, nowAccept);
+            }
             await db.SaveChangesAsync();
             return Results.Ok(new { status = "accepted" });
         });
@@ -394,6 +404,10 @@ public static class SocialEndpoints
                 user.LastSeenAt = now;
             }
 
+            await db.SaveChangesAsync();
+            // v9.0：当日与好友互发满 10 条消息 → +10 经验；并评估「社交达人」等成就
+            await GrowthService.ChatAsync(db, me, now);
+            await GrowthService.EvaluateAsync(db, sender, now);
             await db.SaveChangesAsync();
             return Results.Created(
                 $"/api/messages/{otherUserId}",

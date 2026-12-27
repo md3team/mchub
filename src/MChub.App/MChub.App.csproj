@@ -8,7 +8,7 @@
     <AssemblyName>MChub</AssemblyName>
     <RootNamespace>MChub.App</RootNamespace>
     <ApplicationIcon>..\MChub.Desktop\Resources\mchub.ico</ApplicationIcon>
-    <ApplicationHighDpiMode>DpiUnaware</ApplicationHighDpiMode>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Product>MChub</Product>
     <AssemblyTitle>MChub</AssemblyTitle>
     <Version>7.1.0</Version>

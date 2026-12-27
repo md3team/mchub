@@ -56,6 +56,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<MailMessage> MailMessages => Set<MailMessage>();
 
+    // v9.0：成长与玩法
+    public DbSet<ExpGrant> ExpGrants => Set<ExpGrant>();
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+    public DbSet<AchievementEvent> AchievementEvents => Set<AchievementEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -248,6 +253,26 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(m => m.ToAddress).HasMaxLength(128);
             entity.Property(m => m.ToName).HasMaxLength(64);
             entity.Property(m => m.Subject).HasMaxLength(120);
+        });
+
+        // v9.0：成长与玩法
+        modelBuilder.Entity<ExpGrant>(entity =>
+        {
+            entity.HasIndex(g => new { g.UserId, g.Kind, g.DayKey }).IsUnique();
+            entity.Property(g => g.Kind).HasMaxLength(16);
+            entity.Property(g => g.DayKey).HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<UserAchievement>(entity =>
+        {
+            entity.HasIndex(a => new { a.UserId, a.Key }).IsUnique();
+            entity.Property(a => a.Key).HasMaxLength(48);
+        });
+
+        modelBuilder.Entity<AchievementEvent>(entity =>
+        {
+            entity.HasKey(e => new { e.UserId, e.Key });
+            entity.Property(e => e.Key).HasMaxLength(32);
         });
     }
 }

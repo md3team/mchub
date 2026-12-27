@@ -93,6 +93,17 @@ public sealed class User
     public string? OnlineStatus { get; set; }
 
     public DateTimeOffset? OnlineStatusAt { get; set; }
+
+    // ---------- v9.0：成长系统 ----------
+
+    /// <summary>累计启动游戏次数（「感谢支持」50 次 / 「莫欺少年穷」300 次）。</summary>
+    public int GameLaunches { get; set; }
+
+    /// <summary>当日（UTC+8）已上报的「打开世界」分钟数。</summary>
+    public int WorldMinutesToday { get; set; }
+
+    /// <summary>WorldMinutesToday 对应的日期 yyyy-MM-dd。</summary>
+    public string? WorldDateKey { get; set; }
 }
 
 public sealed class RefreshToken
@@ -209,6 +220,17 @@ public sealed class Room
     public Guid? ClosedByAdminId { get; set; }
 
     public DateTimeOffset? ClosedAt { get; set; }
+
+    // ---------- v9.0：MChub 隧道（P2P 中转）----------
+
+    /// <summary>房主 Minecraft 对局域网开放时监听的本机端口（1-65535）；为空表示未开启。</summary>
+    public int? LanPort { get; set; }
+
+    /// <summary>房主是否已开启 MChub 隧道。</summary>
+    public bool TunnelEnabled { get; set; }
+
+    /// <summary>房主建立隧道控制连接时使用的密钥（房主调用 tunnel/start 时生成）。</summary>
+    public string? HostSecret { get; set; }
 }
 
 public sealed class RoomMember
@@ -614,4 +636,49 @@ public sealed class MailMessage
     public bool RecipientDeleted { get; set; }
 
     public bool IsSystem { get; set; }
+}
+
+// ================= v9.0：成长与玩法 =================
+
+/// <summary>经验发放记录：同一用户 + 同一种类（active / chat / world / support）+ 同一天只发一次。</summary>
+public sealed class ExpGrant
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid UserId { get; set; }
+
+    /// <summary>active（活跃天）/ chat（当日与好友互发 10 条）/ world（当日打开世界 5 分钟）/ support（成为 Support）。</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>UTC+8 日期 yyyy-MM-dd（support 为固定值 "once"）。</summary>
+    public string DayKey { get; set; } = string.Empty;
+
+    public int Amount { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>用户已解锁的成就。</summary>
+public sealed class UserAchievement
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid UserId { get; set; }
+
+    /// <summary>成就键（见 GrowthService.AchievementDefs）。</summary>
+    public string Key { get; set; } = string.Empty;
+
+    public DateTimeOffset UnlockedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>成就事件计数：click / overlay / theme 等客户端事件累计次数。</summary>
+public sealed class AchievementEvent
+{
+    public Guid UserId { get; set; }
+
+    public string Key { get; set; } = string.Empty;
+
+    public int Count { get; set; }
+
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }

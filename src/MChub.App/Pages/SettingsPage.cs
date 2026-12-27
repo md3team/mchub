@@ -867,6 +867,7 @@ public sealed class SettingsPage : PageBase
                 App.ApplyTheme();
                 Host.RefreshChrome();
                 Toast(T("settings.themeApplied"), "success");
+                _ = App.ReportGrowthEventAsync("theme");
                 Rebuild();
             };
             Controls.Add(card);
@@ -1013,6 +1014,22 @@ public sealed class SettingsPage : PageBase
             Toast(T("settings.dlSaved"), "success");
         };
         _y += 208;
+
+        // v9：下载界面物理动效档位（Off / Low 10FPS / High 30FPS / Max 60FPS）
+        var mc = Card(x, _y, w, 152);
+        CL(mc, "下载界面动效", 20, 16, w - 40, 24, 10.5f, true);
+        CL(mc, "控制下载悬浮小窗与下载页的物理动效帧率：关闭（默认）最省 CPU，档位越高越流畅。", 20, 42, w - 40, 20, 8.6f, false, Muted);
+        var opts = new (string Id, string Label)[] { ("off", "关闭（默认）"), ("low", "低 · 10 FPS"), ("high", "高 · 30 FPS"), ("max", "最高 · 60 FPS") };
+        var ow = (w - 40 - 3 * 10) / 4;
+        for (var i = 0; i < opts.Length; i++)
+        {
+            var oid = opts[i].Id;
+            var active = string.Equals(App.Store.Settings.DownloadMotion, oid, StringComparison.OrdinalIgnoreCase);
+            var ob = CB(mc, opts[i].Label, active ? UiKind.Primary : UiKind.Secondary, 20 + i * (ow + 10), 78, ow, 36);
+            ob.Click += (_, _) => { App.SetSetting(st => st.DownloadMotion = oid, serverKey: "DownloadMotion"); Rebuild(); };
+        }
+        CL(mc, "下载悬浮小窗：悬停显示 进度 · 速度；左键展开查看各任务进度（如 Fabric 12.4/16.2 · 80%），右键拖动位置；展开/收起带物理动效。", 20, 124, w - 40, 20, 8.4f, false, Muted);
+        _y += 152 + 12;
     }
 
     private void SaveSpeed(int kb)

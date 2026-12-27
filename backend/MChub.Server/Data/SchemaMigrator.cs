@@ -213,6 +213,16 @@ public static class SchemaMigrator
         ("OnlineStatusAt",
             "ALTER TABLE \"Users\" ADD COLUMN \"OnlineStatusAt\" TEXT NULL",
             "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"OnlineStatusAt\" timestamp with time zone NULL"),
+        // v9.0：成长与玩法
+        ("GameLaunches",
+            "ALTER TABLE \"Users\" ADD COLUMN \"GameLaunches\" INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"GameLaunches\" integer NOT NULL DEFAULT 0"),
+        ("WorldMinutesToday",
+            "ALTER TABLE \"Users\" ADD COLUMN \"WorldMinutesToday\" INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"WorldMinutesToday\" integer NOT NULL DEFAULT 0"),
+        ("WorldDateKey",
+            "ALTER TABLE \"Users\" ADD COLUMN \"WorldDateKey\" TEXT NULL",
+            "ALTER TABLE \"Users\" ADD COLUMN IF NOT EXISTS \"WorldDateKey\" character varying(16) NULL"),
     };
 
     private static readonly (string Name, string SqliteSql, string PostgresSql)[] NewTermColumns =
@@ -259,6 +269,16 @@ public static class SchemaMigrator
         ("ClosedAt",
             "ALTER TABLE \"Rooms\" ADD COLUMN \"ClosedAt\" TEXT NULL",
             "ALTER TABLE \"Rooms\" ADD COLUMN IF NOT EXISTS \"ClosedAt\" timestamp with time zone NULL"),
+        // v9.0：MChub 隧道（P2P 中转）
+        ("LanPort",
+            "ALTER TABLE \"Rooms\" ADD COLUMN \"LanPort\" INTEGER NULL",
+            "ALTER TABLE \"Rooms\" ADD COLUMN IF NOT EXISTS \"LanPort\" integer NULL"),
+        ("TunnelEnabled",
+            "ALTER TABLE \"Rooms\" ADD COLUMN \"TunnelEnabled\" INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE \"Rooms\" ADD COLUMN IF NOT EXISTS \"TunnelEnabled\" boolean NOT NULL DEFAULT FALSE"),
+        ("HostSecret",
+            "ALTER TABLE \"Rooms\" ADD COLUMN \"HostSecret\" TEXT NULL",
+            "ALTER TABLE \"Rooms\" ADD COLUMN IF NOT EXISTS \"HostSecret\" character varying(64) NULL"),
     };
 
     private static readonly (string Name, string SqliteSql, string PostgresSql)[] NewSubmissionColumns =
@@ -533,6 +553,36 @@ public static class SchemaMigrator
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_FromUserId_CreatedAt" ON "MailMessages" ("FromUserId", "CreatedAt")""",
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_FromAddress" ON "MailMessages" ("FromAddress")""",
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_ToAddress" ON "MailMessages" ("ToAddress")""",
+        // v9.0：成长与玩法
+        """
+        CREATE TABLE IF NOT EXISTS "ExpGrants" (
+            "Id" TEXT NOT NULL CONSTRAINT "PK_ExpGrants" PRIMARY KEY,
+            "UserId" TEXT NOT NULL,
+            "Kind" TEXT NOT NULL,
+            "DayKey" TEXT NOT NULL,
+            "Amount" INTEGER NOT NULL,
+            "CreatedAt" TEXT NOT NULL
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ExpGrants_UserId_Kind_DayKey" ON "ExpGrants" ("UserId", "Kind", "DayKey")""",
+        """
+        CREATE TABLE IF NOT EXISTS "UserAchievements" (
+            "Id" TEXT NOT NULL CONSTRAINT "PK_UserAchievements" PRIMARY KEY,
+            "UserId" TEXT NOT NULL,
+            "Key" TEXT NOT NULL,
+            "UnlockedAt" TEXT NOT NULL
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_UserAchievements_UserId_Key" ON "UserAchievements" ("UserId", "Key")""",
+        """
+        CREATE TABLE IF NOT EXISTS "AchievementEvents" (
+            "UserId" TEXT NOT NULL,
+            "Key" TEXT NOT NULL,
+            "Count" INTEGER NOT NULL,
+            "UpdatedAt" TEXT NOT NULL,
+            CONSTRAINT "PK_AchievementEvents" PRIMARY KEY ("UserId", "Key")
+        )
+        """,
     };
 
     private static readonly string[] PostgresTables =
@@ -804,6 +854,38 @@ public static class SchemaMigrator
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_FromUserId_CreatedAt" ON "MailMessages" ("FromUserId", "CreatedAt")""",
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_FromAddress" ON "MailMessages" ("FromAddress")""",
         """CREATE INDEX IF NOT EXISTS "IX_MailMessages_ToAddress" ON "MailMessages" ("ToAddress")""",
+        // v9.0：成长与玩法
+        """
+        CREATE TABLE IF NOT EXISTS "ExpGrants" (
+            "Id" uuid NOT NULL,
+            "UserId" uuid NOT NULL,
+            "Kind" character varying(16) NOT NULL,
+            "DayKey" character varying(16) NOT NULL,
+            "Amount" integer NOT NULL,
+            "CreatedAt" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_ExpGrants" PRIMARY KEY ("Id")
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_ExpGrants_UserId_Kind_DayKey" ON "ExpGrants" ("UserId", "Kind", "DayKey")""",
+        """
+        CREATE TABLE IF NOT EXISTS "UserAchievements" (
+            "Id" uuid NOT NULL,
+            "UserId" uuid NOT NULL,
+            "Key" character varying(48) NOT NULL,
+            "UnlockedAt" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_UserAchievements" PRIMARY KEY ("Id")
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_UserAchievements_UserId_Key" ON "UserAchievements" ("UserId", "Key")""",
+        """
+        CREATE TABLE IF NOT EXISTS "AchievementEvents" (
+            "UserId" uuid NOT NULL,
+            "Key" character varying(32) NOT NULL,
+            "Count" integer NOT NULL,
+            "UpdatedAt" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_AchievementEvents" PRIMARY KEY ("UserId", "Key")
+        )
+        """,
     };
 
     private static void MigrateSqlite(AppDbContext db, ILogger? logger)

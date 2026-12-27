@@ -331,3 +331,29 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - main 提交 `4bad9a2`（36 files changed，+5910 / -349）；标签 `v8.0.0`；Release <https://github.com/md3team/mchub/releases/tag/v8.0.0>，资产：`MChub.v8.0.0.exe`（115,612,778 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
 - Issue 台账：#1、#2、#4、#5 已留言并关闭；#3（家长控制）已留言说明待细化需求，保持 open。
 - 归档：`D:\Users\LHJ20\Desktop\MChub\` 含 `MChub v8.0.0.exe`（及时间戳副本）、v7.0/v7.1/v7.2 与 MChubWeb v6.2/v6.3/v6.4、versions.json。
+
+## 17. v9.0.0（2026-12-27）：阶段二 —— 成长与玩法 + 联机与叠加页；修复 Issue #8 / #9
+
+### 17.1 Issue 修复
+- **#8 无法登录账号**：后端 `AuthEndpoints.cs` 登录失败原先返回空 body 的 401（`Results.Unauthorized()`），客户端 `AppState` 对空 401 回落 `err.unauthorized`「登录状态已失效，请重新登录。」，误导用户（截图中邮箱还误输入了空格 `kuaite 15@mchub.local`）。修复：登录失败改为 `401 {"error":"邮箱或密码不正确。请检查邮箱拼写与密码（管理员邮箱为 用户名@mchub.local）。"}`；刷新令牌失效返回「登录已过期，请重新登录。」/「登录状态已失效，请重新登录。」。已在线上验证：错误密码返回 401 + 上述错误体，正确账号登录正常。
+- **#9 画面模糊**：根因一是客户端使用 `DpiUnaware`（125%/150% 缩放下 Windows 位图拉伸），根因二是窗口变窄后页面未按新宽度重排导致右侧裁切。修复：`Program.cs` 改为 `HighDpiMode.PerMonitorV2`，`MChub.App.csproj` 的 `ApplicationHighDpiMode=PerMonitorV2`；`MainForm` 按 `DeviceDpi/96` 放大窗口默认/保存尺寸（保存时再除回逻辑尺寸），`PageBase.OnResize` 防抖重建页面按新宽度适配（`MainForm.Resize` 刷新顶栏/闪屏）。本机 125% 缩放下实测：窗口 1600px 物理宽、文字清晰不糊；把窗口缩到 1300px 后设置页与 Java 管理面板自动重排、按钮不再被裁。
+
+### 17.2 阶段二功能（v9.0.0）
+- **成长与成就（后端 `GrowthService.cs` / `GrowthEndpoints.cs`，新表 `ExpGrants`、`UserAchievements`、`AchievementEvents`，`Users` 新增 `GameLaunches`、`WorldMinutesToday`、`WorldDateKey` / `LastWorldGrantDate` 语义）**
+  - 等级：初始 Lv.1；升级所需经验 `y = 50x+10（x≤9）`、`y = 100（x≥9）`；`GET /api/growth` 返回等级/经验/升级进度/今日活跃/今日好友消息数/今日世界分钟/成就列表（12 项）等。
+  - 经验来源：每日活跃（首次请求自动发放，按登录/刷新/拉取接口走，+10~20，Support 额外 +15%）；每天与好友互发 10 条消息 +10；每天打开世界（运行游戏）满 5 分钟 +10；成为 Support（兑换码）+200。
+  - 12 项成就：`hub_guardian`（累计登录 30 天）、`rising_star`（Hub 等级达到 10 级）、`friend_power`（10 个好友）、`social_master`（与 50 个好友互发 100 条消息）、`superman`（100 个好友）、`big_star`（超过 200 条好友申请）、`idle_master`（任意界面连点 100 次）、`new_world`（打开游戏内叠加界面）、`thanks`（累计启动 50 次）、`poor_youth`（累计启动 300 次）、`support_fan`（绑定 Support 支持者）、`blue_boring`（隐藏：多次更换主题色）。接口：`POST /api/growth/event {key:"click"|"overlay"|"theme"}`、`POST /api/growth/launch`、`POST /api/growth/world {minutes}`；解锁即发站内通知（type `achievement`）。
+- **联机与 P2P 中转（`Services/TunnelRelay.cs` 等 + `RoomEndpoints` 扩展）**
+  - 新表 `RoomTunnels`（或内存态 + 表记录），Kestrel 额外监听 `8101`（`Tunnel:Port`，`Tunnel:PublicHost=189.24.77.6`，`Tunnel:LocalJoinPort=25566`）；`POST /api/rooms/{id}/tunnel/start {lanPort}`（房主，返回 `{ok,roomId,lanPort,host,port,localJoinPort,secret}`）与 `/tunnel/stop`；`RoomDto` 新增 `lanPort/tunnelEnabled/tunnelHost/tunnelPort/tunnelOnline/tunnelLocalPort`；`GET /api/rooms?scope=friends` 返回好友房间；加入房间返回 `joinAddress/tunnelHint`。协议：房主客户端 `TunnelClient` 连 `189.24.77.6:8101` → 发送 `H <secret>` → 收到 `OK` 后开始转发（`C <token>` 新访客到达、`D <token>` 断开）；朋友用「中转加入」拿到 `token` 后发送 `J <token>` → 收到 `OK`，然后原始字节双向透传（TCP 中继，不经解析）。**说明：这是服务器 TCP 中继版 P2P（非 NAT 打洞），任何一端都不需要公网端口；可随时停止；中转受 8101 端口约束。**
+  - 客户端：`TunnelClient.cs`（主机/加入两角色、`TcpListener` 本地监听/连本地 LAN 端口）、`RoomsPage.cs` 重写为五个子页：**联机大厅**（公开房间、按房间名/号码筛选、刷新、加入）、**好友联机**（好友的公开/可加入房间）、**创建房间**（房间名/公开或密码房/密码/最大人数/游戏版本/世界存档名/游戏地址/允许正版玩家/创建）、**本地联机**（本机局域网房间探测与说明）、**联机设置**（默认正版限制、默认允许 P2P 中转、默认开启局域网联机、默认最大人数，`AppSettings` 持久化）；房间详情卡新增「联机与 P2P 中转」区（房主开启/关闭中转、中转地址 `host:port`、本地加入端口、在线人数、`tunnelOnline`）。
+- **游戏内叠加页 v2（`OverlayForm.cs`）**：全局热键 `Shift+Tab`（两个热键 id：`Shift+Tab` 与备用 `Ctrl+Shift+O`）呼出/关闭；无边框置顶深色半透明窗口（居中 900×620）；显示时钟/日期/在线状态/昵称 `#UID`、Lv·EXP、今日成长进度条（活跃天/好友互发 0/10/世界 0/5）、成就进度、未读消息三类（系统通知/站内邮件/群组消息）、`打开主界面`、`关闭叠加层(Esc)`；Esc 关闭。
+- **其它客户端改动**：`AppState` 新增 `Growth`/`GrowthChanged`/`AchievementUnlocked` 事件、`FetchGrowthAsync`/`ReportGrowthEventAsync`/`ReportLaunchAsync`/`ReportWorldAsync`；`AppSettings` 新增 `DownloadMotion`、联机默认项；`MainForm` 窗口过程：点击计数（用于「俺可真闲」成就，过滤拖动/按钮）、游戏启动上报与退出结算、世界分钟定时器（运行游戏时每 30 秒上报）、`Shift+Tab` 全局热键、启动时上报 launch；`ProfilePage` 新增「成长与成就」卡（Lv/EXP 进度条、3 个今日进度、12 项成就网格与隐藏成就占位）；`SettingsPage` 新增「下载 UI 动效」四档（OFF 默认 / low 10FPS / high 30FPS / MAX 60FPS，随设置保存）；版本号统一 `v9.0.0`（`MainForm.AppVersion`、`ShellParts`、`AboutPage`、`SettingsPage`、`wwwroot/js/core.js`）。
+- **版本**：v9.0.0（四段式版本号第一次使用：`v9.0.0`）。
+
+### 17.3 验证与发布（2026-12-27）
+- 后端：`dotnet build backend/MChub.Server` 0 错误；`dotnet test tests/MChub.Tests` 96 通过；本地干净库（`_setup\v9test.db`，端口 5090）运行 `_setup/v9-api-test.py` **62/62 PASS**（健康、注册/登录/活跃经验、`GET /api/growth`、12 成就键、点击×100→`idle_master`、叠加→`new_world`、主题×3→`blue_boring`、启动×50→`thanks`、×300→`poor_youth`、世界 5 分钟→+10 经验且不重复、好友请求/接受、互发 10 条消息→+10 经验、100 条→`social_master`、Support 兑换码 +200 与 `support_fan`、等级一致性、房间创建（mode=public/friend/password 校验）、`/tunnel/start` 字段、非房主 403、房主 H→OK、访客 `tunnelOnline` 变化、C 到达、双端数据透传、`ERR` 错密钥、`/tunnel/stop`）。
+- 部署：`_setup/deploy-v80.ps1` 复用于 v9 后端（重新 publish-linux → `_setup/mchub-v80.tar` 57.9MB → 上传 `/tmp` → `deploy-v80.sh`）：service=active；health=200；root=200；legal=200；admin-https=200；admin-js=200；admin-me=401；terms=200；listen `*:8099 *:8100 *:8101`；`ufw allow 8101/tcp` 已放行；`growth-anon=401`；备份任务正常（`/opt/mchub/backups/mchub-20261227-004618.db.gz`）。
+- 线上验证：#8 错误密码 → `401 {"error":"邮箱或密码不正确。请检查邮箱拼写与密码（管理员邮箱为 用户名@mchub.local）。"}`；deploy1 正常登录（uid=1、nickname=deploy1）；`GET /api/growth` → level 1、experience 41、need 60、成就目录 12 项；`/api/legal` 200。
+- 客户端真机（125% DPI 屏）：`dotnet build`/`dotnet publish` 0 错误；DPI 感知后首屏 1600px 宽清晰；联机房间五子页正常（联机大厅空态、联机设置面板、创建房间表单、联机设置默认 P2P 中转开）；`Shift+Tab` 呼出叠加层成功（08:51:38 / 2026-12-27 星期日 / 空闲在线 / deploy1 #1 Lv.1 经验 41 EXP / 今日成长 41→60 / 活跃天已领取 / 好友互发 0/10 / 世界 0/5 / 成就 0/12 / 未读消息三类 / 打开主界面 / 关闭叠加层）。
+- 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,674,218 bytes，sha256 `c077e53523299efcaee67a998f3baec372f569f682b883666a6b2fef45bac800`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.0.0.exe`；`versions.json` 更新；新版本自动重启运行中。
+- 已知限制：P2P 为服务器 TCP 中继（未做 NAT 打洞）；叠加页为桌面置顶窗（非注入游戏内）；部分隐藏成就条件按手写稿可辨识内容实现；「成为 Support」只发 200 经验一次（`SupportFirstExp` 类事件表控制）。
