@@ -55,6 +55,13 @@ internal sealed class ModpackImporter
         // 这种情况先把内层 mrpack 解出来，再按标准 Modrinth 整合包导入。
         mrpackPath = ResolveModrinthPack(mrpackPath);
 
+        // PCL 等启动器导出的「版本文件夹」型导入包（zip 内是单个版本目录，如 YG/YG.json + libraries/ + mods/，无 modrinth.index.json）
+        var folderResult = await TryImportVersionFolderAsync(mrpackPath, token).ConfigureAwait(false);
+        if (folderResult is not null)
+        {
+            return folderResult;
+        }
+
         string indexJson;
         try
         {
@@ -219,24 +226,44 @@ internal sealed class ModpackImporter
                             continue;
                         }
 
-                        string? url = null;
+                        // 收集全部候选地址：优先 cdn.modrinth.com（国内通常更稳），其余作为失败回退的 Mirrors。
+                        var candidates = new List<string>();
                         if (file.TryGetProperty("downloads", out var downloads) && downloads.ValueKind == JsonValueKind.Array)
                         {
                             foreach (var candidate in downloads.EnumerateArray())
                             {
                                 if (candidate.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(candidate.GetString()))
                                 {
-                                    url = candidate.GetString();
-                                    break;
+                                    var u = candidate.GetString()!;
+                                    if (!candidates.Contains(u, StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        candidates.Add(u);
+                                    }
                                 }
                             }
                         }
 
                         var destination = SafeJoin(versionDir, relative);
-                        if (string.IsNullOrWhiteSpace(url) || destination is null)
+                        if (candidates.Count == 0 || destination is null)
                         {
                             skipped.Add(relative);
                             continue;
+                        }
+
+                        var primaryIndex = candidates.FindIndex(u => u.Contains("cdn.modrinth.com", StringComparison.OrdinalIgnoreCase));
+                        if (primaryIndex < 0)
+                        {
+                            primaryIndex = 0;
+                        }
+
+                        var url = candidates[primaryIndex];
+                        var mirrors = new List<string>();
+                        for (var ci = 0; ci < candidates.Count; ci++)
+                        {
+                            if (ci != primaryIndex)
+                            {
+                                mirrors.Add(candidates[ci]);
+                            }
                         }
 
                         string? sha1 = null;
@@ -254,6 +281,7 @@ internal sealed class ModpackImporter
                         tasks.Add(new DownloadTaskItem
                         {
                             Url = url,
+                            Mirrors = mirrors,
                             DestinationPath = destination,
                             Sha1 = sha1,
                             Size = size,
@@ -301,6 +329,174 @@ internal sealed class ModpackImporter
         {
             return Fail("整合包导入失败：" + error.Message, null);
         }
+    }
+
+    /// <summary>
+    /// 「版本文件夹」型导入包（PCL/HMCL 的版本导出 zip）：顶层为单个版本目录 &lt;name&gt;/，内含 &lt;name&gt;/&lt;name&gt;.json（完整版本 JSON，含 libraries 与 mods）。
+    /// 处理：解压到 versions/&lt;id&gt;/（logs 除外），libraries/ 合并进公共 libraries/，再用 VersionInstaller 补全缺失的库与资源文件。
+    /// 不符合该结构的 zip 返回 null，由调用方继续按 Modrinth 整合包处理。
+    /// </summary>
+    private async Task<ModpackImportResult?> TryImportVersionFolderAsync(string zipPath, CancellationToken token)
+    {
+        string top;
+        string versionJsonRel;
+        try
+        {
+            using var probe = ZipFile.OpenRead(zipPath);
+            var names = probe.Entries
+                .Where(e => e.Name.Length > 0)
+                .Select(e => NormalizeZipPath(e.FullName))
+                .Where(n => n.Length > 0)
+                .ToList();
+            if (names.Count == 0)
+            {
+                return null;
+            }
+
+            var tops = names.Select(n => n.Split('/')[0]).Distinct(StringComparer.Ordinal).ToList();
+            if (tops.Count != 1)
+            {
+                return null;
+            }
+
+            top = tops[0];
+            versionJsonRel = top + "/" + top + ".json";
+            if (!names.Any(n => n.Equals(versionJsonRel, StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+
+        try
+        {
+            _paths.EnsureSharedDirectories();
+
+            using var zip = ZipFile.OpenRead(zipPath);
+            var jsonEntry = zip.Entries.FirstOrDefault(e => NormalizeZipPath(e.FullName).Equals(versionJsonRel, StringComparison.OrdinalIgnoreCase));
+            if (jsonEntry is null)
+            {
+                return null;
+            }
+
+            string jsonText;
+            using (var reader = new StreamReader(jsonEntry.Open()))
+            {
+                jsonText = await reader.ReadToEndAsync(token).ConfigureAwait(false);
+            }
+
+            VersionJson versionJson;
+            try
+            {
+                versionJson = JsonSerializer.Deserialize<VersionJson>(jsonText)
+                              ?? throw new InvalidOperationException("版本 JSON 为空");
+            }
+            catch (Exception error)
+            {
+                return Fail("版本 JSON 解析失败：" + error.Message, null);
+            }
+
+            var id = string.IsNullOrWhiteSpace(versionJson.Id) ? top : versionJson.Id!.Trim();
+            if (id.IndexOfAny(new[] { '/', '\\' }) >= 0 || id == "." || id == "..")
+            {
+                return Fail("版本文件夹名称不合法：" + id, null);
+            }
+
+            var versionDir = Path.GetFullPath(_paths.VersionDir(id));
+            var librariesDir = Path.GetFullPath(_paths.Libraries);
+            Directory.CreateDirectory(versionDir);
+
+            _progress("files", 0.2, $"解压版本文件夹 {top} …");
+            var files = zip.Entries.Where(e => e.Name.Length > 0).ToList();
+            var total = Math.Max(1, files.Count);
+            var step = 0;
+            foreach (var entry in files)
+            {
+                token.ThrowIfCancellationRequested();
+                var full = NormalizeZipPath(entry.FullName);
+                if (!full.StartsWith(top + "/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var rel = full.Substring(top.Length + 1);
+                if (rel.Length == 0 || rel.StartsWith("logs/", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string dest;
+                if (rel.StartsWith("libraries/", StringComparison.OrdinalIgnoreCase))
+                {
+                    dest = SafeJoin(librariesDir, rel.Substring("libraries/".Length))
+                           ?? throw new InvalidOperationException("非法的库路径：" + rel);
+                }
+                else
+                {
+                    dest = SafeJoin(versionDir, rel)
+                           ?? throw new InvalidOperationException("非法的文件路径：" + rel);
+                }
+
+                var parent = Path.GetDirectoryName(dest);
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    Directory.CreateDirectory(parent);
+                }
+
+                entry.ExtractToFile(dest, overwrite: true);
+                step++;
+                if (step % 40 == 0)
+                {
+                    _progress("files", 0.2 + 0.55 * step / total, $"解压 {rel}");
+                }
+            }
+
+            // 让 VersionInstaller 规划：zip 里已有的库 / 客户端 jar 会跳过，缺的（如资源索引、资源对象、个别未打包的库）才下载。
+            _progress("files", 0.76, "补全版本库与资源文件…");
+            using (var engine = new DownloadEngine(speedLimitBytesPerSecond: _speedLimitBytesPerSecond))
+            {
+                var installer = new VersionInstaller(engine);
+                var result = await installer.InstallAsync(
+                    id,
+                    versionJson,
+                    _paths,
+                    downloadAssets: true,
+                    new SyncProgress<InstallProgress>(p => _progress(
+                        "files",
+                        0.76 + Math.Clamp(p.Fraction, 0, 1) * 0.22,
+                        p.Message)),
+                    token).ConfigureAwait(false);
+                if (!result.Success)
+                {
+                    return Fail("版本文件补全失败：" + (result.Error ?? string.Join("; ", result.Errors.Take(3))), id, "version-folder");
+                }
+            }
+
+            _progress("done", 1, $"版本文件夹 {id} 导入完成");
+            return new ModpackImportResult(true, id, "version-folder", null, Array.Empty<string>());
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            return Fail("版本文件夹导入失败：" + error.Message, null);
+        }
+    }
+
+    private static string NormalizeZipPath(string? fullName)
+    {
+        var n = (fullName ?? string.Empty).Replace('\\', '/').TrimStart('/');
+        while (n.StartsWith("./", StringComparison.Ordinal))
+        {
+            n = n.Substring(2);
+        }
+
+        return n.TrimEnd('/');
     }
 
     /// <summary>

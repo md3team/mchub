@@ -385,3 +385,31 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - main 提交 `1b9d10a`，标签 `v9.1.1`，Release <https://github.com/md3team/mchub/releases/tag/v9.1.1>；资产：`MChub.v9.1.1.exe`（115,686,506 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`。
 - 本版同时把此前被 `.gitignore` 误忽略的 `src/MChub.Core/Minecraft/`（12 文件）与旧 `src/MChub/`（WinUI 原型 25 文件）纳入仓库，源码首次与可执行文件一致。
 - 说明：「导入整合包」为 Qute15 在群内反馈的问题（非 GitHub issue），修复说明仅记录于本节。
+
+## 19. v9.1.2（2026-12-27）：整合包导入适配 PCL「启动器导入包」+ 下载健壮性
+
+### 19.1 问题（用户反馈：桌面上的「启动器导入包（拖进去PCL下载）」「测试版v01.ZIP」「1.19-Forge_41.1.0.zip」「1.21.1-NeoForge_21.1.220.zip」导入不了）
+排查了用户桌面上的 5 个 PCL 导入包，确认 v9.1.1 只支持「Modrinth 整合包（zip 内 modrinth.index.json 或内层 *.mrpack）」，另有三个问题：
+1. **「版本文件夹」型导入包不支持**：`测试版v01.ZIP` 是 PCL 导出的版本文件夹（`YG\YG.json` + `YG\libraries\` + `YG\mods\` + `YG\saves\`…，无 `modrinth.index.json`）。v9.1.1 直接报「不是有效的 Modrinth 整合包」。
+2. **下载卡住无超时、无镜像回退**：Modrinth 整合包里的 61.7MB 物理模组 `[真实物理] physics-mod-3.0.26-mc-1.21.1-neoforge.jar` 走 `cdn.modrinth.com` 下载 44/59 个分片后连接不再返回数据；`DownloadEngine` 的 HttpClient `Timeout=InfiniteTimeSpan`，`ModpackImporter` 只取 `downloads[0]` 且未使用 `Mirrors` → 整个导入一直停在 files 0.72 不动。`1.21.1-NeoForge_21.1.220.zip` 同。
+3. Forge 1.19 等其它 PCL 导入包在 v9.1.1 预取逻辑下可以正常导入（本次实测通过），无需改动。
+
+### 19.2 修复内容
+- **新增「版本文件夹」型导入**（`ModpackImporter.TryImportVersionFolderAsync`）：zip 顶层为单个目录 `<name>/` 且含同名 `<name>/<name>.json` 时：解压到 `versions/<id>/`（跳过 `logs/`），`libraries/**` 合并进公共 `libraries/`；再用 `VersionInstaller.InstallAsync(id, versionJson, downloadAssets: true)` 补全缺失的库、客户端 jar、资源索引与资源对象；`Loader` 记为 `version-folder`。结构不符时返回 null 继续原 Modrinth 流程。新增 `NormalizeZipPath` 统一 `\`、`./`、首尾斜杠。
+- **下载超时**（`DownloadEngine`）：默认 HttpClient `Timeout` 由无限改为 8 分钟；`DownloadRangeAsync` 增加分片级 90 秒超时（`CancellationTokenSource.CancelAfter(90s)`），超时抛 `TimeoutException("分片下载超时（90 秒无进展）")`，`DownloadFileAsync` 自动换下一个镜像并在原 `.part` + `.mchub.json` 分片状态上续传。
+- **镜像优先**（`ModpackImporter` files 步）：收集 `downloads` 的所有候选地址，`cdn.modrinth.com` 为主地址，其余（mediafilez.forgecdn.net、edge.forgecdn.net 等）全部放入 `DownloadTaskItem.Mirrors` 作为回退。
+- 版本号：`MainForm.AppVersion`、`ShellParts.Version`、`wwwroot/js/core.js` 的 `APP_VERSION` → `v9.1.2`。
+
+### 19.3 验证（真机 harness `G:\mchub\_setup\v9test-import` 直接调用 `ModpackImporter.ImportAsync`）
+| 导入包 | 类型 | 结果 |
+|---|---|---|
+| `1.19-Forge_41.1.0.zip` | Modrinth（PCL 导入包，Forge 41.1.0） | Success，`VersionId=1.19-forge-41.1.0`，`Loader=forge`，约 4 分钟 |
+| `测试版v01.ZIP`（38MB，YG） | 版本文件夹（Forge 1.20.1） | Success，`VersionId=YG`，`Loader=version-folder`，约 2 分 45 秒 |
+| `1.21.1-NeoForge_21.1.220.zip` | Modrinth（NeoForge 21.1.220，含 61.7MB 物理模组） | Success，`VersionId=neoforge-21.1.220`，`Loader=neoforge`（分片超时→镜像续传后完成） |
+| `【v0.4 】奥特宇宙100天（导入包）.zip` | Modrinth（NeoForge 21.1.218） | v9.1.1 实测已通过 |
+- YG 产物 `versions\YG\`：`YG.jar` 23,028,853 B、`YG.json` 79,524 B（id=YG）、`mods/` 1、`saves/` 1、config、natives、options.txt 等；`libraries\EMC\1.20.1\Aristois.jar` 等已合并到公共 libraries。
+- NeoForge 21.1.220 产物 `versions\neoforge-21.1.220\`：mods 4 个（embeddium 1.05MB、epic-terrain 669KB、worldgenfeaturefix 13.9KB、physics-mod 61.7MB），config、PCL；`neoforge-21.1.220.json` id=neoforge-21.1.220，共 60.8MB。
+- 构建/测试：后端 build 0 错误；`dotnet test` 96 通过；客户端 `dotnet build src/MChub.App -c Release` 0 错误。
+
+### 19.4 发布
+- 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,695,210 bytes，sha256 `996dd2ace2275b75e1b18581b5b42a0aaecbd8b71659047cc26fd2e64ba408bb`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.1.2.exe`；`versions.json` 更新为 installedVersion v9.1.2。

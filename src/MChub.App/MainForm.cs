@@ -10,7 +10,7 @@ namespace MChub.App;
 /// <summary>原生桌面壳主窗口：自绘顶栏 + 左侧导航 + 页面宿主 + 启动闪屏 + Toast。</summary>
 public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
 {
-    public const string AppVersion = "v9.1.1";
+    public const string AppVersion = "v9.1.2";
 
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);

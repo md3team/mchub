@@ -39,7 +39,8 @@ public sealed class DownloadEngine : IDisposable
                 AllowAutoRedirect = true,
             })
             {
-                Timeout = Timeout.InfiniteTimeSpan,
+                // 单次请求上限：避免服务端卡住连接时整个下载永远挂起；分片请求 1MB/片，正常远低于此值。
+                Timeout = TimeSpan.FromMinutes(8),
             };
             // 部分镜像站（BMCLAPI 重定向到的 CERNET / USTC 镜像等）会拒绝空 User-Agent 的请求（403）。
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("MChub/9.1");
@@ -293,35 +294,46 @@ public sealed class DownloadEngine : IDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Range = new RangeHeaderValue(start, end);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-
-        if (response.StatusCode == HttpStatusCode.PartialContent)
+        // 分片级超时：1MB 分片 90 秒无进展即放弃该地址，交给 DownloadFileAsync 换下一个镜像继续续传。
+        using var rangeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        rangeCts.CancelAfter(TimeSpan.FromSeconds(90));
+        var rangeToken = rangeCts.Token;
+        try
         {
-            await using var fs = new FileStream(part, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
-            fs.Seek(start, SeekOrigin.Begin);
-            await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            var buffer = new byte[ChunkBufferSize(limiter, 64 * 1024)];
-            int read;
-            while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+            using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, rangeToken);
+
+            if (response.StatusCode == HttpStatusCode.PartialContent)
             {
-                await fs.WriteAsync(buffer.AsMemory(0, read), ct);
-                addBytes(read);
-                if (limiter is not null)
+                await using var fs = new FileStream(part, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+                fs.Seek(start, SeekOrigin.Begin);
+                await using var stream = await response.Content.ReadAsStreamAsync(rangeToken);
+                var buffer = new byte[ChunkBufferSize(limiter, 64 * 1024)];
+                int read;
+                while ((read = await stream.ReadAsync(buffer, rangeToken)) > 0)
                 {
-                    await limiter.WaitAsync(read, ct);
+                    await fs.WriteAsync(buffer.AsMemory(0, read), rangeToken);
+                    addBytes(read);
+                    if (limiter is not null)
+                    {
+                        await limiter.WaitAsync(read, rangeToken);
+                    }
                 }
+
+                return true;
             }
 
-            return true;
-        }
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                return false;
+            }
 
-        if (response.StatusCode == HttpStatusCode.OK)
-        {
+            response.EnsureSuccessStatusCode();
             return false;
         }
-
-        response.EnsureSuccessStatusCode();
-        return false;
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            throw new TimeoutException("分片下载超时（90 秒无进展）");
+        }
     }
 
     private async Task DownloadWholeAsync(string url, string part, Action<long> addBytes, CancellationToken ct, BandwidthLimiter? limiter)
