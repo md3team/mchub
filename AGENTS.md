@@ -4,6 +4,8 @@
 
 用户要求：**每次完成一次改动，都要把源代码上传到 GitHub（<https://github.com/md3team/mchub>）并创建一个发行版（Release）。**
 
+**分支（用户 2026-12-29 明确要求）：默认把「上传的源代码、git tag、GitHub Release」都放到 `test` 分支；除非用户明确说明要发到别的分支（例如 main），一律用 `test`。** `tools\publish-github.ps1` 默认 `-Branch test`；本地工作分支保持在 `test`（tracking `origin/test`）；只有用户明确说明时才可 `-Branch main`。
+
 每次改动完成后按顺序执行：
 
 1. **本地验证**：后端 `dotnet build backend/MChub.Server/MChub.Server.csproj` / `dotnet test tests/MChub.Tests/MChub.Tests.csproj`；前端可用 `node --check` 校验；桌面壳改动需 `dotnet publish` 并实机启动验证。
@@ -23,7 +25,7 @@
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File G:\mchub\tools\publish-github.ps1 -Message "v6.4: 本次改动摘要"
    ```
-   脚本自动：`git add -A` → commit → push `main` → 打标签（`APP_VERSION`）→ 创建/更新 GitHub Release（附加 `MChubWeb.exe`、需求文档 PDF 等资产）。
+   脚本自动：`git add -A` → commit → push `test`（默认 `-Branch test`；仅当用户明确要求时才可 `-Branch main`）→ 打标签（`APP_VERSION`）→ 创建/更新 GitHub Release（`target_commitish` 设为发布分支，附加 `MChub.exe`、需求文档 PDF 等资产）。
    - token 只保存在 `_setup\github.local.json`（`{"token":"..."}`，已被 `.gitignore` 忽略）或环境变量 `GITHUB_TOKEN`；**绝不**写进仓库、脚本或文档。
    - `git` 位于 `_setup\git\cmd\git.exe` (MinGit 2.56.1)；Windows 凭据存于 `%USERPROFILE%\.git-credentials`（`credential.helper store`）。
 7. **绝不提交**：`_setup/`、`mchub/`、`minecraft/`、`MD3/`、`dist/`、`publish/`、`publish-linux/`、`**/bin/`、`**/obj/`、`*.db*`、`*.log`、`_doc.txt`、`_read_docx.py`。

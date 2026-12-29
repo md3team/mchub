@@ -1,5 +1,9 @@
-﻿# MChub GitHub 发布脚本：提交源码 → push main → 打 tag → 创建/更新 Release → 上传资产
+﻿# MChub GitHub 发布脚本：提交源码 → push 分支（默认 test）→ 打 tag → 创建/更新 Release → 上传资产
+# 分支规则（用户 2026-12-29 要求）：默认把源码、tag、Release 都放到 test 分支；
+#   只有用户明确说明要放到别的分支（如 main）时，才传 -Branch main。
 # 用法：
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "v6.4: 改动摘要"
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "..." -Branch main   # 仅当用户明确要求
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "v6.4: 改动摘要"
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "..." -NotesFile "_setup\release-notes-v6.4.md"
 # token 来源：环境变量 GITHUB_TOKEN，或 _setup\github.local.json（{"token":"..."}），绝不入库。
@@ -9,7 +13,8 @@ param(
     [string]$NotesFile = "",
     [string[]]$ExtraAssets = @(),
     [string]$Owner = "md3team",
-    [string]$Repo = "mchub"
+    [string]$Repo = "mchub",
+    [string]$Branch = "test"
 )
 
 $ErrorActionPreference = "Stop"
@@ -125,8 +130,10 @@ if (-not $Message) { $Message = "release: MChub $tag" }
 Write-Host "=== 1/5 提交源码 ==="
 & $git rev-parse --is-inside-work-tree *> $null
 if ($LASTEXITCODE -ne 0) { throw "当前目录不是 git 仓库，请先 git init" }
-$branch = (& $git rev-parse --abbrev-ref HEAD).Trim()
-if ($branch -ne "main") { Write-Host "当前分支 $branch（期望 main），照常推送 HEAD:main" }
+if (-not $Branch -or $Branch.Trim() -eq "") { $Branch = "test" }
+$Branch = $Branch.Trim()
+$currentBranch = (& $git rev-parse --abbrev-ref HEAD).Trim()
+Write-Host "发布目标分支: $Branch（当前本地分支 $currentBranch）"
 
 $contactName = (& $git config user.name 2>$null)
 if (-not $contactName -or $contactName.Trim() -eq "") {
@@ -143,8 +150,8 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "没有新的文件改动，跳过提交"
 }
 
-Write-Host "=== 2/5 推送 main ==="
-& $git push origin "HEAD:main" | Out-Host
+Write-Host "=== 2/5 推送 $Branch ==="
+& $git push origin "HEAD:$Branch" | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "git push 失败（检查 _setup\github.local.json 的 token 是否有该仓库写权限，或稍后重试）" }
 $sha = (& $git rev-parse --short HEAD).Trim()
 
@@ -165,7 +172,7 @@ if ($NotesFile) {
 
 $Message
 
-- 源码：``main`` @ ``$sha``
+- 源码：``$Branch`` @ ``$sha``
 - 桌面程序：``MChub $tag.exe``（Windows x64 原生版，自包含单文件，无需另装 .NET）
 - 需求文档：``MChub 开发需求文档 v5.0.pdf`` / ``MChub 需求笔记原文 v5.4.pdf``
 - 本地历代版本归档：发布脚本已自动把旧版 exe 放入桌面 ``MChub 历代版本`` 文件夹
@@ -176,7 +183,7 @@ if ($release) {
     Write-Host "Release $tag 已存在，更新说明"
     $release = Invoke-Api -Method Patch -Path "/repos/$Owner/$Repo/releases/$($release.id)" -Body @{ name = "MChub $tag"; body = $notes; draft = $false; prerelease = $false }
 } else {
-    $release = Invoke-Api -Method Post -Path "/repos/$Owner/$Repo/releases" -Body @{ tag_name = $tag; name = "MChub $tag"; body = $notes; draft = $false; prerelease = $false }
+    $release = Invoke-Api -Method Post -Path "/repos/$Owner/$Repo/releases" -Body @{ tag_name = $tag; target_commitish = $Branch; name = "MChub $tag"; body = $notes; draft = $false; prerelease = $false }
     Write-Host "已创建 Release: $($release.html_url)"
 }
 $releaseId = [long]$release.id
@@ -222,6 +229,7 @@ $releaseCheck = Invoke-Api -Method Get -Path "/repos/$Owner/$Repo/releases/$rele
 Write-Host ""
 Write-Host "完成："
 Write-Host "  提交: $sha  ($Message)"
+Write-Host "  分支: $Branch"
 Write-Host "  标签: $tag"
 Write-Host "  发行版: $($releaseCheck.html_url)"
 Write-Host "  资产: $((@($releaseCheck.assets) | ForEach-Object { $_.name }) -join ', ')"

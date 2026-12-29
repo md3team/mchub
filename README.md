@@ -95,9 +95,9 @@ dotnet test tests/MChub.Tests/MChub.Tests.csproj
 2. 同步版本号：`src/MChub.App/ShellParts.cs` 的 `Version`、`MainForm.AppVersion`、`backend/MChub.Server/wwwroot/js/core.js` 的 `APP_VERSION`（当前 `v8.0.0`；发布脚本读 `core.js` 的 `APP_VERSION` 作为 tag 名）；
 3. 本机归档并发布桌面壳：`powershell -NoProfile -ExecutionPolicy Bypass -File _setup\publish-release.ps1 -Publish`；
 4. 部署后端到服务器（`_setup\deploy-v72.ps1` / `deploy-server.ps1`：publish linux-x64 → tar → Posh-SSH 上传 `/opt/mchub` → `systemctl restart mchub-api`）；
-5. 上传源码并创建 GitHub Release：`powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "v8.0.0: ..."`。
+5. 上传源码并创建 GitHub Release（默认发布到 `test` 分支）：`powershell -NoProfile -ExecutionPolicy Bypass -File tools\publish-github.ps1 -Message "v8.0.0: ..."`；只有用户明确说明时才加 `-Branch main`。
 
-`tools/publish-github.ps1` 会自动 `git add -A` → commit → push `main` → 打 tag（= `APP_VERSION`）→ 创建/更新 GitHub Release，并上传桌面 exe、需求文档 PDF 等资产。GitHub token 只保存在本地 `_setup/github.local.json` 或环境变量 `GITHUB_TOKEN`，不会进入仓库。含中文的 `.ps1` 请保存为 UTF-8 with BOM（Windows PowerShell 5.1 要求）。
+`tools/publish-github.ps1` 会自动 `git add -A` → commit → push 发布分支（**默认 `test`**；仅当用户明确说明时才用 `-Branch main`）→ 打 tag（= `APP_VERSION`）→ 创建/更新 GitHub Release，并上传桌面 exe、需求文档 PDF 等资产。GitHub token 只保存在本地 `_setup/github.local.json` 或环境变量 `GITHUB_TOKEN`，不会进入仓库。含中文的 `.ps1` 请保存为 UTF-8 with BOM（Windows PowerShell 5.1 要求）。
 
 ## 相关文档
 

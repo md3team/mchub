@@ -413,3 +413,13 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 
 ### 19.4 发布
 - 发布：`_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,695,210 bytes，sha256 `996dd2ace2275b75e1b18581b5b42a0aaecbd8b71659047cc26fd2e64ba408bb`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.1.2.exe`；`versions.json` 更新为 installedVersion v9.1.2。
+
+
+## 20. 发布分支调整（2026-12-29）：默认发布到 test 分支
+
+用户要求：仓库有新的 `test` 分支；**除非用户明确说明，创建的发行版和上传的源代码都放到 `test` 分支**。
+
+- 分支现状：`origin/main` 与 `origin/test` 此前都指向 `1dcba69`（v9.1.2）。GitHub 仓库默认分支仍为 `main`，但按用户要求不再主动向 `main` 推送；本地工作分支切到 `test`（tracking `origin/test`）。
+- `tools/publish-github.ps1`：新增 `-Branch` 参数，**默认 `test`**；`git push origin HEAD:$Branch`；创建 Release 时 `target_commitish = $Branch`；Release 说明写「源码：`$Branch` @ `$sha`」（原写死 `main`）。只有用户明确说明要发到别的分支时，才传 `-Branch main`。
+- `AGENTS.md` 发布规则、`README.md` 发布流程同步更新为「默认发布到 `test` 分支」。
+- 本次仅调整发布流程、脚本与文档，不涉及客户端/后端代码，不递增 `APP_VERSION`、不新建 Release；自下一次改动起，源码推送、tag 与 GitHub Release 均走 `test` 分支（在用户另行说明前）。
