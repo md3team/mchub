@@ -455,3 +455,5 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 ### 21.6 发布与归档
 - `_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,695,722 bytes，sha256 `0a59be6a266e83185911ce1545e7a08e82714ebc3890ee8dc499c3e3aedead5b`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.2.0.exe`；`versions.json` 更新 installedVersion v9.2.0。
 - 服务端：`publish-linux` → `mchub-v92.tar`（135,257,088 bytes）→ `_setup/deploy-v92.ps1` 部署 `/opt/mchub`；health=200、root=200、legal=200、内部页面 200；监听 8099 / 8100 / 8101。
+- GitHub：`test` 分支提交 `fb5091b`，标签 `v9.2.0`，Release <https://github.com/md3team/mchub/releases/tag/v9.2.0>；资产 `MChub.v9.2.0.exe`（115,695,722 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`；Release 说明与 commit message 已核对不含内部后台字样。
+- 联调产生的测试数据：管理员在内部后台生成 4 枚测试邀请码（3 枚已使用/已作废，1 枚 UI 注册用已使用）；线上新增用户 `inv712932`（API 联调）与 `invui183931`（客户端 UI 联调），邀请码测试记录保留用于核对。
