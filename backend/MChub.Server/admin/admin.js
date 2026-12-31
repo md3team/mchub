@@ -28,6 +28,7 @@
     rooms: { filter: 'all' },
     scores: { q: '' },
     codes: { filter: 'all' },
+    invites: { filter: 'all' },
     discipline: { tab: 'punishments', q: '' },
   };
 
@@ -38,6 +39,7 @@
     rooms: { title: '联机房间', render: renderRooms },
     scores: { title: '隐藏分', render: renderScores },
     codes: { title: 'Support 兑换码', render: renderCodes },
+    invites: { title: '邀请码', render: renderInvites },
     announcements: { title: '系统公告', render: renderAnnouncements },
     discipline: { title: '处罚与合规', render: renderDiscipline },
   };
@@ -835,6 +837,77 @@
           await api('/api/admin/support-codes/' + c.id + '/revoke', { method: 'POST', body: { reason: r.reason.trim() } });
           toast('已作废');
           renderCodes();
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  // ================================================ 邀请码（注册邀请制）
+
+  const INVITE_STATE = { unused: ['未使用', 'ok'], used: ['已使用', 'blue'], revoked: ['已作废', 'gray'], expired: ['已过期', 'warn'] };
+
+  async function renderInvites() {
+    const data = await api('/api/admin/invite-codes?status=' + encodeURIComponent(state.invites.filter) + '&page=1&pageSize=100');
+    const rows = data.items.map((c) => {
+      const st = INVITE_STATE[c.state] || [c.state, 'gray'];
+      return `<tr>
+        <td class="mono" style="font-size:14px;letter-spacing:.5px"><b>${esc(c.code)}</b></td>
+        <td>${c.expiresAt ? fmt(c.expiresAt) : '永久有效'}</td>
+        <td>${badge(st[0], st[1])}</td>
+        <td>${c.usedByName ? esc(c.usedByName) + '<br><span class="muted">' + fmt(c.usedAt) + '</span>' : (c.usedByUserId ? '<span class="muted">已注销用户</span>' : '<span class="muted">—</span>')}</td>
+        <td>${esc(c.note || '—')}</td>
+        <td>${esc(c.createdByName)}<br><span class="muted">${fmt(c.createdAt)}</span></td>
+        <td>${c.state === 'unused' ? `<button class="btn small danger" data-invite-revoke="${esc(c.id)}">作废…</button>` : '<span class="muted">—</span>'}</td>
+      </tr>`;
+    }).join('');
+    $('#content').innerHTML = `<div class="card">
+      <div class="toolbar">
+        <button class="tab ${state.invites.filter === 'all' ? 'active' : ''}" data-if="all">全部</button>
+        <button class="tab ${state.invites.filter === 'unused' ? 'active' : ''}" data-if="unused">未使用</button>
+        <button class="tab ${state.invites.filter === 'used' ? 'active' : ''}" data-if="used">已使用</button>
+        <button class="tab ${state.invites.filter === 'revoked' ? 'active' : ''}" data-if="revoked">已作废</button>
+        <button class="tab ${state.invites.filter === 'expired' ? 'active' : ''}" data-if="expired">已过期</button>
+        <span class="grow"></span>
+        <button class="btn primary" id="inviteGen">＋ 生成邀请码</button>
+        <button class="btn ghost" id="inviteRefresh">刷新</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>邀请码</th><th>兑换截止</th><th>状态</th><th>使用者</th><th>备注</th><th>创建</th><th>操作</th></tr></thead><tbody>${rows || '<tr><td colspan="7"><div class="empty">还没有邀请码，点右上角“生成邀请码”</div></td></tr>'}</tbody></table></div>
+      <div class="notice" style="margin-top:12px">注册实行邀请制：只有持有效邀请码的用户才能注册账号；邀请码一次性使用，注册成功即失效。可批量生成（一次最多 50 个）并设置兑换截止有效期。</div>
+    </div>`;
+    $$('[data-if]').forEach((b) => { b.onclick = () => { state.invites.filter = b.dataset.if; renderInvites().catch((e) => toast(e.message, true)); }; });
+    $('#inviteRefresh').onclick = () => renderInvites().catch((e) => toast(e.message, true));
+    $('#inviteGen').onclick = async () => {
+      const r = await ask('生成注册邀请码', `
+        <div class="row2">
+          <label>数量（1~50）<input name="count" type="number" min="1" max="50" value="1" /></label>
+          <label>兑换截止有效期<select name="expiresInDays"><option value="">永久有效</option><option value="7">7 天内有效</option><option value="30">30 天内有效</option><option value="90">90 天内有效</option><option value="custom">自定义天数…</option></select></label>
+        </div>
+        <label>自定义截止天数（1~3650）<input name="customExpires" type="number" min="1" max="3650" /></label>
+        <label>备注（选填，≤100 字）<input name="note" maxlength="100" placeholder="例如：活动赠送 / 朋友邀请" /></label>
+        <div class="notice">生成后请把邀请码发给用户；每个邀请码只能用来注册一次，注册成功后即失效。</div>`, { okText: '生成', wide: true });
+      if (!r) return;
+      const count = parseInt(r.count, 10);
+      if (!Number.isFinite(count) || count < 1 || count > 50) { toast('数量需在 1~50 之间', true); return; }
+      let expiresInDays = r.expiresInDays === '' ? null : (r.expiresInDays === 'custom' ? parseInt(r.customExpires, 10) : parseInt(r.expiresInDays, 10));
+      if (r.expiresInDays === 'custom' && (!Number.isFinite(expiresInDays) || expiresInDays < 1 || expiresInDays > 3650)) { toast('自定义截止天数需在 1~3650 之间', true); return; }
+      try {
+        const res = await api('/api/admin/invite-codes', { method: 'POST', body: { count, expiresInDays, note: r.note || '' } });
+        const codes = res.items.map((x) => x.code).join('\n');
+        renderInvites();
+        const m = viewModal('已生成 ' + res.items.length + ' 个邀请码', `<div class="notice">请复制下面的邀请码发给用户（每个只能注册一次）。</div><textarea id="genCodes" readonly style="min-height:120px;font-family:Consolas,monospace;font-size:14px">${esc(codes)}</textarea><div style="margin-top:10px"><button class="btn primary" id="copyCodes">复制全部邀请码</button></div>`, false);
+        const btn = $('#copyCodes', m.wrap);
+        if (btn) btn.onclick = () => copyText(codes);
+      } catch (e) { toast(e.message, true); }
+    };
+    $$('[data-invite-revoke]').forEach((b) => {
+      b.onclick = async () => {
+        const c = data.items.find((x) => x.id === b.dataset.inviteRevoke);
+        const r = await ask('作废邀请码', `<div class="notice">作废后该邀请码将无法再用于注册。</div><p class="mono"><b>${esc(c.code)}</b></p><label>作废原因（必填）<textarea name="reason" maxlength="200"></textarea></label>`, { danger: true, okText: '确认作废' });
+        if (!r || !r.reason.trim()) return;
+        try {
+          await api('/api/admin/invite-codes/' + c.id + '/revoke', { method: 'POST', body: { reason: r.reason.trim() } });
+          toast('已作废');
+          renderInvites();
         } catch (e) { toast(e.message, true); }
       };
     });

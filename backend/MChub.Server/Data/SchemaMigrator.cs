@@ -583,6 +583,21 @@ public static class SchemaMigrator
             CONSTRAINT "PK_AchievementEvents" PRIMARY KEY ("UserId", "Key")
         )
         """,
+        // v9.2：邀请码注册
+        """
+        CREATE TABLE IF NOT EXISTS "InviteCodes" (
+            "Id" TEXT NOT NULL CONSTRAINT "PK_InviteCodes" PRIMARY KEY,
+            "Code" TEXT NOT NULL,
+            "Note" TEXT NOT NULL,
+            "ExpiresAt" TEXT NULL,
+            "UsedByUserId" TEXT NULL,
+            "UsedAt" TEXT NULL,
+            "RevokedAt" TEXT NULL,
+            "CreatedByAdminId" TEXT NULL,
+            "CreatedAt" TEXT NOT NULL
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_InviteCodes_Code" ON "InviteCodes" ("Code")""",
     };
 
     private static readonly string[] PostgresTables =
@@ -886,6 +901,22 @@ public static class SchemaMigrator
             CONSTRAINT "PK_AchievementEvents" PRIMARY KEY ("UserId", "Key")
         )
         """,
+        // v9.2：邀请码注册
+        """
+        CREATE TABLE IF NOT EXISTS "InviteCodes" (
+            "Id" uuid NOT NULL,
+            "Code" character varying(64) NOT NULL,
+            "Note" character varying(100) NOT NULL,
+            "ExpiresAt" timestamp with time zone NULL,
+            "UsedByUserId" uuid NULL,
+            "UsedAt" timestamp with time zone NULL,
+            "RevokedAt" timestamp with time zone NULL,
+            "CreatedByAdminId" uuid NULL,
+            "CreatedAt" timestamp with time zone NOT NULL,
+            CONSTRAINT "PK_InviteCodes" PRIMARY KEY ("Id")
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_InviteCodes_Code" ON "InviteCodes" ("Code")""",
     };
 
     private static void MigrateSqlite(AppDbContext db, ILogger? logger)

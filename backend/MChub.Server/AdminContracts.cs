@@ -241,6 +241,27 @@ public sealed record NotificationReadRequest(List<Guid>? Ids);
 
 public sealed record AdminAuditListResponse(int Total, int Page, int PageSize, List<AdminAuditDto> Items);
 
+// ---------- 邀请码（v9.2 注册邀请制） ----------
+
+public sealed record AdminInviteCodeDto(
+    Guid Id,
+    string Code,
+    string Note,
+    string State,
+    DateTimeOffset? ExpiresAt,
+    DateTimeOffset? UsedAt,
+    Guid? UsedByUserId,
+    string? UsedByName,
+    DateTimeOffset? RevokedAt,
+    DateTimeOffset CreatedAt,
+    string CreatedByName);
+
+public sealed record AdminInviteCodeListResponse(int Total, int Page, int PageSize, List<AdminInviteCodeDto> Items);
+
+public sealed record AdminInviteCodeGenerateRequest(int? Count, int? ExpiresInDays, string? Note);
+
+public sealed record AdminInviteCodeGenerateResponse(List<AdminInviteCodeDto> Items);
+
 // ---------- 请求里可选字段为空时兼容 ----------
 
 public static class AdminJson

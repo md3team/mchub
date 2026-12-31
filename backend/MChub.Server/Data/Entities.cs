@@ -682,3 +682,30 @@ public sealed class AchievementEvent
 
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+// ================= v9.2：邀请码注册 =================
+
+/// <summary>注册邀请码：一次性使用，注册成功即失效；管理员可批量生成与作废。</summary>
+public sealed class InviteCode
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    /// <summary>邀请码（大写，形如 MCHUB-INV-XXXX-XXXX）。</summary>
+    public string Code { get; set; } = string.Empty;
+
+    public string Note { get; set; } = string.Empty;
+
+    /// <summary>兑换截止时间；null 表示不限期。</summary>
+    public DateTimeOffset? ExpiresAt { get; set; }
+
+    /// <summary>使用该邀请码注册的用户。</summary>
+    public Guid? UsedByUserId { get; set; }
+
+    public DateTimeOffset? UsedAt { get; set; }
+
+    public DateTimeOffset? RevokedAt { get; set; }
+
+    public Guid? CreatedByAdminId { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

@@ -61,6 +61,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
     public DbSet<AchievementEvent> AchievementEvents => Set<AchievementEvent>();
 
+    // v9.2：邀请码注册
+    public DbSet<InviteCode> InviteCodes => Set<InviteCode>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -273,6 +276,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             entity.HasKey(e => new { e.UserId, e.Key });
             entity.Property(e => e.Key).HasMaxLength(32);
+        });
+
+        // v9.2：邀请码注册
+        modelBuilder.Entity<InviteCode>(entity =>
+        {
+            entity.HasIndex(c => c.Code).IsUnique();
+            entity.Property(c => c.Code).HasMaxLength(64);
+            entity.Property(c => c.Note).HasMaxLength(100);
         });
     }
 }

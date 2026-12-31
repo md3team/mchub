@@ -327,6 +327,7 @@ app.MapAdminEndpoints();
 app.MapAdminConsoleEndpoints();
 app.MapAdminScoreEndpoints();
 app.MapAdminNotifyEndpoints();
+app.MapAdminInviteEndpoints();
 app.MapComplianceEndpoints();
 app.MapGroupEndpoints();
 app.MapMailEndpoints();

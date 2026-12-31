@@ -423,3 +423,35 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - `tools/publish-github.ps1`：新增 `-Branch` 参数，**默认 `test`**；`git push origin HEAD:$Branch`；创建 Release 时 `target_commitish = $Branch`；Release 说明写「源码：`$Branch` @ `$sha`」（原写死 `main`）。只有用户明确说明要发到别的分支时，才传 `-Branch main`。
 - `AGENTS.md` 发布规则、`README.md` 发布流程同步更新为「默认发布到 `test` 分支」。
 - 本次仅调整发布流程、脚本与文档，不涉及客户端/后端代码，不递增 `APP_VERSION`、不新建 Release；自下一次改动起，源码推送、tag 与 GitHub Release 均走 `test` 分支（在用户另行说明前）。
+
+
+## 21. v9.2.0（2026-12-31）：注册改为邀请码制 + 公开内容不再提及内部后台
+
+### 21.1 需求
+- 用户（2026-12-31）：「在上传的时候不要提到管理后台，加一个更新，只有有邀请码的用户允许注册账号，邀请码用一次失效，可以在管理后台添加邀请码」。
+
+### 21.2 后端
+- 新表 `InviteCodes`（Id、Code 唯一、Note、ExpiresAt?、UsedByUserId?、UsedAt?、RevokedAt?、CreatedByAdminId?、CreatedAt）；`SchemaMigrator` 的 SQLite / PostgreSQL 双迁移同步追加。
+- `POST /api/auth/register` 新增 `inviteCode`（必填）：空 → 400「注册需要邀请码，请填写管理员提供的邀请码。」；无效 → 400「邀请码无效，请检查后重试。」；已作废 → 400「该邀请码已作废。」；已使用 → 400「该邀请码已被使用。」；过期 → 400「该邀请码已过期。」。占用用 `ExecuteUpdateAsync` 条件更新（`UsedAt == null && RevokedAt == null`，0 行 → 回滚并提示「该邀请码已被使用或已失效。」）；建用户后回填 `UsedByUserId`，同一事务提交；`RegisterRequest` 增加 `string? InviteCode = null`。
+- 内部接口：`GET /api/admin/invite-codes?status=&q=&page=&pageSize=`（状态 all/unused/used/revoked/expired，q 匹配 Code/Note）、`POST /api/admin/invite-codes`（count 1..50、expiresInDays 1..3650 可选、note ≤ 100；码格式 `MCHUB-INV-XXXX-XXXX`）、`POST /api/admin/invite-codes/{id}/revoke`（已用不可作废；必填原因）；均写审计（invite.generate / invite.revoke）。
+- 既有注册流程（UID 分配、默认昵称、交友广场入群等）保持不变。
+
+### 21.3 客户端（v9.2.0）
+- `src/MChub.App/Pages/LoginDialog.cs` 重写：登录 / 注册两模式；注册模式新增「邀请码」输入框（标签、占位 `MCHUB-INV-XXXX-XXXX`、提示），对话框加高并按中心重新定位；邀请码为空时前端提示「请输入邀请码」；注册请求体带 `inviteCode`；密码 / 用户名 / 邀请码回车均可提交。
+- `src/MChub.Core/Social/ServerClient.cs`：`RegisterAsync` 增加可选参数 `inviteCode`（兼容旧调用）。
+- zh-CN 词典新增 `login.inviteLabel / invitePlaceholder / inviteHint / needInvite` 四键（其他语言按既有机制回落 zh-CN）。
+- 内部页面新增「邀请码」页签（列表 / 状态筛选 / 搜索 / 分页；生成弹窗：数量、有效期天数、备注；生成后展示可复制的码；作废）。
+
+### 21.4 公开内容清理
+- `README.md`：移除「独立管理站 / 管理站 / admin/ 前端 / 管理后台」等表述；「账号与合规」改为「邀请码注册（凭一次性邀请码）/ 邮箱登录」；版本号更新为 v9.2.0；「社区规则与隐私协议」改为指向 `/api/legal`。
+- `AGENTS.md`：新增约定——公开上传内容（README / commit message / GitHub Release 说明）不提及内部后台；涉及注册只写「邀请码注册（凭一次性邀请码）」。
+- 本次 commit message 与 GitHub Release 说明使用中性措辞，不含内部后台字样。
+
+### 21.5 验证
+- 后端 `dotnet build` 0 错误；`dotnet test` 96 通过；客户端 `dotnet build src/MChub.App -c Release` 0 错误。
+- 线上（189.24.77.6）接口联调：无邀请码注册 400；未知码注册 400「邀请码无效…」；有效码注册 201（新用户 UID 8）；同码再次注册 400「该邀请码已被使用。」；内部列表显示 used + 使用人；作废未使用码 200 → 该码注册 400「该邀请码已作废。」；已用码不可作废 400。
+- 客户端真机（v9.2.0）：设置→退出登录→登录/注册→切到「注册」页签，四个输入框（邮箱 / 密码 / 用户名 / 邀请码）与提示均在；填入有效邀请码提交 → 注册成功并自动登录（新用户 `invui183931 #9`），弹出《社区规则与隐私协议》确认框（首次登录正常流程）。
+
+### 21.6 发布与归档
+- `_setup/publish-release.ps1 -Publish` → `G:\mchub\mchub\MChub.exe` 115,695,722 bytes，sha256 `0a59be6a266e83185911ce1545e7a08e82714ebc3890ee8dc499c3e3aedead5b`；归档 `D:\Users\LHJ20\Desktop\MChub\MChub v9.2.0.exe`；`versions.json` 更新 installedVersion v9.2.0。
+- 服务端：`publish-linux` → `mchub-v92.tar`（135,257,088 bytes）→ `_setup/deploy-v92.ps1` 部署 `/opt/mchub`；health=200、root=200、legal=200、内部页面 200；监听 8099 / 8100 / 8101。

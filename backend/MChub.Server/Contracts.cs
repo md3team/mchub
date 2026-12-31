@@ -3,7 +3,7 @@ using MChub.Server.Data;
 
 namespace MChub.Server;
 
-public sealed record RegisterRequest(string Email, string Username, string Password);
+public sealed record RegisterRequest(string Email, string Username, string Password, string? InviteCode = null);
 
 public sealed record LoginRequest(string Email, string Password);
 

@@ -92,9 +92,9 @@ public sealed class ServerClient
 
     public bool IsLoggedIn => !string.IsNullOrWhiteSpace(AccessToken);
 
-    public async Task<ServerAuth> RegisterAsync(string email, string username, string password, CancellationToken cancellationToken = default)
+    public async Task<ServerAuth> RegisterAsync(string email, string username, string password, string? inviteCode = null, CancellationToken cancellationToken = default)
         => await SendAsync<ServerAuth>(HttpMethod.Post, "/api/auth/register",
-            new { email, username, password }, cancellationToken).ConfigureAwait(false);
+            new { email, username, password, inviteCode }, cancellationToken).ConfigureAwait(false);
 
     public async Task<ServerAuth> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
         => await SendAsync<ServerAuth>(HttpMethod.Post, "/api/auth/login",

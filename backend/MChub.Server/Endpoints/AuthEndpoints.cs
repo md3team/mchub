@@ -28,6 +28,40 @@ public static class AuthEndpoints
                 return Results.BadRequest(new { error });
             }
 
+            // v9.2：邀请制注册——只有持有效邀请码的用户才能注册，邀请码使用一次即失效
+            var inviteCode = (request.InviteCode ?? string.Empty).Trim().ToUpperInvariant();
+            if (inviteCode.Length == 0)
+            {
+                return Results.BadRequest(new { error = "注册需要邀请码，请填写管理员提供的邀请码。" });
+            }
+
+            if (inviteCode.Length > 64)
+            {
+                return Results.BadRequest(new { error = "邀请码无效，请检查后重试。" });
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var invite = await db.InviteCodes.AsNoTracking().FirstOrDefaultAsync(c => c.Code == inviteCode);
+            if (invite is null)
+            {
+                return Results.BadRequest(new { error = "邀请码无效，请检查后重试。" });
+            }
+
+            if (invite.RevokedAt is not null)
+            {
+                return Results.BadRequest(new { error = "该邀请码已作废。" });
+            }
+
+            if (invite.UsedAt is not null)
+            {
+                return Results.BadRequest(new { error = "该邀请码已被使用。" });
+            }
+
+            if (invite.ExpiresAt is { } inviteExp && inviteExp <= now)
+            {
+                return Results.BadRequest(new { error = "该邀请码已过期。" });
+            }
+
             if (await db.Users.AnyAsync(u => u.Email == email))
             {
                 return Results.Conflict(new { error = "该邮箱已注册。" });
@@ -39,7 +73,6 @@ public static class AuthEndpoints
             }
 
             var (hash, salt) = hasher.Hash(request.Password);
-            var now = DateTimeOffset.UtcNow;
             var nextUid = (await db.Users.MaxAsync(u => (int?)u.Uid) ?? 0) + 1;
             var ip = context.GetClientIp();
             var user = new User
@@ -57,11 +90,34 @@ public static class AuthEndpoints
                 LastIp = ip,
                 IsSupport = SupportConfig.IsSupportUsername(username, support.Usernames),
             };
+
+            // 原子占用邀请码（一次性）+ 创建账号放在同一事务里；失败回滚，邀请码不失效
+            await using var inviteTx = await db.Database.BeginTransactionAsync();
+            var claimed = await db.InviteCodes
+                .Where(c => c.Id == invite.Id && c.UsedAt == null && c.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAt, now));
+            if (claimed == 0)
+            {
+                await inviteTx.RollbackAsync();
+                return Results.BadRequest(new { error = "该邀请码已被使用或已失效。" });
+            }
+
+            var claimedRow = await db.InviteCodes.AsNoTracking().FirstAsync(c => c.Id == invite.Id);
+            if (claimedRow.ExpiresAt is { } claimedExp && claimedExp <= now)
+            {
+                await inviteTx.RollbackAsync();
+                return Results.BadRequest(new { error = "该邀请码已过期。" });
+            }
+
             db.Users.Add(user);
             await db.SaveChangesAsync();
+            await db.InviteCodes.Where(c => c.Id == invite.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedByUserId, user.Id));
 
             // v8.0：新用户默认加入交友广场大群（默认免打扰）
             await JoinPlazaAsync(db, user, now);
+
+            await inviteTx.CommitAsync();
 
             return Results.Created("/api/me", await IssueAsync(user, db, jwt));
         });

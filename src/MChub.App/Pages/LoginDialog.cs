@@ -3,14 +3,14 @@ using MChub.Desktop;
 
 namespace MChub.App.Pages;
 
-/// <summary>原生登录/注册对话框（仅连接官方服务器）。</summary>
+/// <summary>原生登录/注册对话框（仅连接官方服务器）。v9.2：注册需要邀请码（一次性，注册成功即失效）。</summary>
 public sealed class LoginDialog : Form
 {
     private readonly MainForm _host;
-    private readonly UiInput _email, _pwd, _user;
-    private readonly UiButton _tabLogin, _tabRegister, _submit;
+    private readonly UiInput _email, _pwd, _user, _invite;
+    private readonly UiButton _tabLogin, _tabRegister, _submit, _cancel;
     private readonly Label _err;
-    private readonly Label _userLabel, _title, _sub, _serverHint;
+    private readonly Label _emailLabel, _pwdLabel, _userLabel, _inviteLabel, _inviteHint, _title, _sub, _serverHint;
     private bool _register;
     private bool _busy;
 
@@ -24,7 +24,7 @@ public sealed class LoginDialog : Form
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false; ShowInTaskbar = false;
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(460, 520);
+        ClientSize = new Size(460, 464);
         BackColor = p.Card;
         Font = Ui.F(10f);
         Icon = AppIcon.WindowIcon();
@@ -39,17 +39,25 @@ public sealed class LoginDialog : Form
         _tabRegister.Click += (_, _) => SetMode(true);
         Controls.Add(_tabLogin); Controls.Add(_tabRegister);
 
-        Controls.Add(new Label { Text = I18n.T("login.email"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 138), UseMnemonic = false });
+        _emailLabel = new Label { Text = I18n.T("login.email"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 138), UseMnemonic = false };
+        Controls.Add(_emailLabel);
         _email = new UiInput("you@example.com", 38, false, 404) { Location = new Point(28, 160), Size = new Size(404, 38) };
         Controls.Add(_email);
 
-        Controls.Add(new Label { Text = I18n.T("login.password"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 210), UseMnemonic = false });
+        _pwdLabel = new Label { Text = I18n.T("login.password"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 210), UseMnemonic = false };
+        Controls.Add(_pwdLabel);
         _pwd = new UiInput(I18n.T("login.passwordPlaceholder"), 38, true, 404) { Location = new Point(28, 232), Size = new Size(404, 38) };
         Controls.Add(_pwd);
 
         _userLabel = new Label { Text = I18n.T("login.usernameLabel"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 282), Visible = false, UseMnemonic = false };
         _user = new UiInput(I18n.T("login.usernamePlaceholder"), 38, false, 404) { Location = new Point(28, 304), Size = new Size(404, 38), Visible = false };
         Controls.Add(_userLabel); Controls.Add(_user);
+
+        // v9.2：注册邀请码（仅注册模式显示；一次性，注册成功即失效）
+        _inviteLabel = new Label { Text = I18n.T("login.inviteLabel"), ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = true, Location = new Point(28, 354), Visible = false, UseMnemonic = false };
+        _invite = new UiInput(I18n.T("login.invitePlaceholder"), 38, false, 404) { Location = new Point(28, 376), Size = new Size(404, 38), Visible = false };
+        _inviteHint = new Label { Text = I18n.T("login.inviteHint"), ForeColor = p.Muted, Font = Ui.F(8.4f), AutoSize = false, Location = new Point(28, 418), Size = new Size(404, 20), Visible = false, UseMnemonic = false };
+        Controls.Add(_inviteLabel); Controls.Add(_invite); Controls.Add(_inviteHint);
 
         var saved = App.Store.Accounts.FirstOrDefault(a => a.Email.Equals(App.Store.ActiveEmail, StringComparison.OrdinalIgnoreCase))
                     ?? App.Store.Accounts.FirstOrDefault(a => a.Remember);
@@ -58,23 +66,24 @@ public sealed class LoginDialog : Form
         _serverHint = new Label
         {
             Text = I18n.T("login.serverLockedHint") + "  " + ServerConfig.OfficialServerUrl,
-            ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = false, Location = new Point(28, 360), Size = new Size(404, 22), UseMnemonic = false,
+            ForeColor = p.Muted, Font = Ui.F(9f), AutoSize = false, Location = new Point(28, 300), Size = new Size(404, 22), UseMnemonic = false,
         };
         Controls.Add(_serverHint);
 
-        _err = new Label { ForeColor = p.Danger, Font = Ui.F(9f), AutoSize = false, Location = new Point(28, 392), Size = new Size(404, 34), UseMnemonic = false };
+        _err = new Label { ForeColor = p.Danger, Font = Ui.F(9f), AutoSize = false, Location = new Point(28, 326), Size = new Size(404, 34), UseMnemonic = false };
         Controls.Add(_err);
 
-        _submit = new UiButton(I18n.T("login.login"), "login", UiKind.Primary, 42, 404) { Location = new Point(28, 430), Size = new Size(404, 42) };
+        _submit = new UiButton(I18n.T("login.login"), "login", UiKind.Primary, 42, 404) { Location = new Point(28, 368), Size = new Size(404, 42) };
         _submit.Click += async (_, _) => await SubmitAsync();
         Controls.Add(_submit);
 
-        var cancel = new UiButton(I18n.T("common.cancel"), "", UiKind.Ghost, 30, 80) { Location = new Point(28 + 404 - 80, 478), Size = new Size(80, 30) };
-        cancel.Click += (_, _) => Close();
-        Controls.Add(cancel);
+        _cancel = new UiButton(I18n.T("common.cancel"), "", UiKind.Ghost, 30, 80) { Location = new Point(28 + 404 - 80, 420), Size = new Size(80, 30) };
+        _cancel.Click += (_, _) => Close();
+        Controls.Add(_cancel);
 
         _pwd.Submitted += async (_, _) => await SubmitAsync();
         _user.Submitted += async (_, _) => await SubmitAsync();
+        _invite.Submitted += async (_, _) => await SubmitAsync();
         _email.Submitted += (_, _) => _pwd.Box.Focus();
         Shown += (_, _) => { if (string.IsNullOrEmpty(_email.Value)) _email.Box.Focus(); else _pwd.Box.Focus(); };
         KeyPreview = true;
@@ -85,25 +94,46 @@ public sealed class LoginDialog : Form
     private void SetMode(bool register)
     {
         _register = register;
-        _userLabel.Visible = register;
-        _user.Visible = register;
         _title.Text = register ? I18n.T("login.registerTitle") : I18n.T("login.title");
         _submit.Text = register ? I18n.T("login.register") : I18n.T("login.login");
         _submit.Invalidate();
         _err.Text = "";
-        // 注册时把密码/用户名区域上移不必要；固定位置即可，用户名框在上、密码在下：重排以匹配顺序
+
+        _userLabel.Visible = register;
+        _user.Visible = register;
+        _inviteLabel.Visible = register;
+        _invite.Visible = register;
+        _inviteHint.Visible = register;
+
+        // 注册模式多出 用户名 + 邀请码 两行：对话框加高并重新居中（若已显示）
+        var h = register ? 602 : 464;
+        if (ClientSize.Height != h)
+        {
+            if (Visible)
+            {
+                var center = new Point(Left + Width / 2, Top + Height / 2);
+                ClientSize = new Size(460, h);
+                Location = new Point(center.X - Width / 2, center.Y - Height / 2);
+            }
+            else
+            {
+                ClientSize = new Size(460, h);
+            }
+        }
+
         if (register)
         {
-            _userLabel.Location = new Point(28, 210); _user.Location = new Point(28, 232);
-            _pwd.Parent!.Controls.SetChildIndex(_pwd, _pwd.Parent.Controls.Count - 1);
-            _pwd.Location = new Point(28, 304);
-            _userLabel.Text = I18n.T("login.usernameLabel");
-            _pwd.Box.PlaceholderText = I18n.T("login.passwordPlaceholder");
-            // 密码标签
+            _serverHint.Location = new Point(28, 448);
+            _err.Location = new Point(28, 472);
+            _submit.Location = new Point(28, 510);
+            _cancel.Location = new Point(28 + 404 - 80, 560);
         }
         else
         {
-            _pwd.Location = new Point(28, 232);
+            _serverHint.Location = new Point(28, 300);
+            _err.Location = new Point(28, 326);
+            _submit.Location = new Point(28, 368);
+            _cancel.Location = new Point(28 + 404 - 80, 420);
         }
     }
 
@@ -114,8 +144,10 @@ public sealed class LoginDialog : Form
         var email = _email.Value.Trim();
         var pwd = _pwd.Value;
         var username = _user.Value.Trim();
+        var invite = _invite.Value.Trim().ToUpperInvariant();
         if (email.Length == 0) { _err.Text = I18n.T("login.needEmail"); return; }
         if (pwd.Length == 0) { _err.Text = I18n.T("login.needPassword"); return; }
+        if (_register && invite.Length == 0) { _err.Text = I18n.T("login.needInvite"); return; }
         _busy = true;
         _submit.Busy = true; _submit.Enabled = false; _submit.Text = I18n.T("login.working"); _submit.Invalidate();
         try
@@ -123,7 +155,7 @@ public sealed class LoginDialog : Form
             JsonElement res;
             if (_register)
             {
-                res = await App.Api.SendAsync(HttpMethod.Post, "api/auth/register", new { email, password = pwd, username }, auth: false, timeoutMs: 15000);
+                res = await App.Api.SendAsync(HttpMethod.Post, "api/auth/register", new { email, password = pwd, username, inviteCode = invite }, auth: false, timeoutMs: 15000);
             }
             else
             {

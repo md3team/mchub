@@ -145,7 +145,7 @@
   /* ------------------------------------------------------------------ */
   /* Constants                                                          */
   /* ------------------------------------------------------------------ */
-  const APP_VERSION = "v9.1.2";
+  const APP_VERSION = "v9.2.0";
   const SETTINGS_KEY = "mchub.settings.v1";
   const ACCOUNTS_KEY = "mchub.accounts.v1";
   const DEFAULT_SETTINGS = {

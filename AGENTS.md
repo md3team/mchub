@@ -6,6 +6,8 @@
 
 **分支（用户 2026-12-29 明确要求）：默认把「上传的源代码、git tag、GitHub Release」都放到 `test` 分支；除非用户明确说明要发到别的分支（例如 main），一律用 `test`。** `tools\publish-github.ps1` 默认 `-Branch test`；本地工作分支保持在 `test`（tracking `origin/test`）；只有用户明确说明时才可 `-Branch main`。
 
+**公开上传内容不提内部后台（用户 2026-12-31 要求）：README、commit message、GitHub Release 说明等对外可见的内容里，不要提及「管理后台 / 管理站 / admin 面板」及其入口或地址；涉及注册只写「邀请码注册（凭一次性邀请码）」。** 邀请码由内部后台生成、查看与作废（`/api/admin/invite-codes`）。
+
 每次改动完成后按顺序执行：
 
 1. **本地验证**：后端 `dotnet build backend/MChub.Server/MChub.Server.csproj` / `dotnet test tests/MChub.Tests/MChub.Tests.csproj`；前端可用 `node --check` 校验；桌面壳改动需 `dotnet publish` 并实机启动验证。
