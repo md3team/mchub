@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Text.Json;
@@ -326,6 +327,18 @@ public sealed class VanillaPage : PageBase
         refresh.Location = new Point(manage.Right + 8, _y);
         refresh.Click += (_, _) => { if (!_loading) _ = LoadAsync(true); };
         Controls.Add(refresh);
+        var quick = Btn("快速安装", UiKind.Primary, 34, "bolt");
+        quick.Location = new Point(refresh.Right + 8, _y);
+        quick.Click += (_, _) =>
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = "https://www.mcmod.cn/class/", UseShellExecute = true });
+                Toast("已打开 MC 百科模组页（mcmod.cn）；选好模组后可到「MOD / 数据包」一键安装。", "success");
+            }
+            catch (Exception ex) { Toast("打开失败：" + ex.Message, "error"); }
+        };
+        Controls.Add(quick);
         _y += 34 + 12;
 
         int rightW = 320, gap = 16;

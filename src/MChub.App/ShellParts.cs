@@ -49,7 +49,7 @@ public static class AppIcon
 /// <summary>顶栏：logo + MChub + 版本号 / 面包屑 / 窗口控制按钮。</summary>
 public sealed class TopBar : Control
 {
-    public string Version = "v9.2.0";
+    public string Version = "v9.3.0";
     public string Crumb = "";
     public bool IsMaximized;
     private int _hoverBtn;
@@ -244,6 +244,7 @@ public sealed class NavSidebar : Control
         }
         y += 6;
         Add("rooms", "server", I18n.T("nav.rooms"), 0, false);
+        Add("hub", "people", I18n.T("nav.hub"), 0, false);
         y += 6;
         Add("channel", "chat", I18n.T("nav.channel"), 0, true);
         if (!_collapsed.Contains("channel"))

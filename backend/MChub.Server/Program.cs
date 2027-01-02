@@ -332,6 +332,7 @@ app.MapComplianceEndpoints();
 app.MapGroupEndpoints();
 app.MapMailEndpoints();
 app.MapGrowthEndpoints();
+app.MapHubClaimEndpoints();
 
 app.Run();
 

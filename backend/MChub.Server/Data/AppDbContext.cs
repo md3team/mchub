@@ -64,6 +64,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     // v9.2：邀请码注册
     public DbSet<InviteCode> InviteCodes => Set<InviteCode>();
 
+    // v9.3：Hub 协助者申请（A04）
+    public DbSet<HubClaim> HubClaims => Set<HubClaim>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>

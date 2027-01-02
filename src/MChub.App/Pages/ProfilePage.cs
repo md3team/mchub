@@ -11,6 +11,10 @@ public sealed class ProfilePage : PageBase
     private string _error = "";
     private bool _loading;
     private int _seq;
+    private JsonElement? _hubClaim;
+    private bool _hubClaimLoaded;
+    private string _hubIssueDraft = "";
+    private bool _hubBusy;
 
     public ProfilePage(IPageHost host) : base(host) { }
 
@@ -19,13 +23,28 @@ public sealed class ProfilePage : PageBase
         if (arg is string s && !string.IsNullOrWhiteSpace(s)) { _username = s.Trim(); }
         else if (arg is null) { _username = null; }
         _profile = null; _error = "";
+        _hubClaim = null; _hubClaimLoaded = false; _hubIssueDraft = "";
         Rebuild();
         _ = LoadAsync();
         _ = App.FetchGrowthAsync();
         _ = RefreshGrowthAsync();
+        if (_username is null) _ = LoadHubClaimAsync();
     }
 
     public override void OnHide() { _seq++; }
+
+    /// <summary>v9.3.0 A04：读取「Hub 协助者」申请状态（仅本人）。</summary>
+    private async Task LoadHubClaimAsync()
+    {
+        try
+        {
+            var res = await App.Api.SendAsync(HttpMethod.Get, "api/growth/hub-claim");
+            _hubClaim = res.Get("claim") is { ValueKind: JsonValueKind.Object } c ? c.Clone() : null;
+        }
+        catch { _hubClaim = null; }
+        _hubClaimLoaded = true;
+        if (Visible && _username is null) Rebuild();
+    }
 
     private async Task RefreshGrowthAsync()
     {
@@ -250,6 +269,56 @@ public sealed class ProfilePage : PageBase
                 Ui.Text(g, "未解锁 " + lockedCount + " 项（部分为隐藏成就，解锁前不显示条件与名称）。", Ui.F(8.4f), p.Faint, new RectangleF(20, 332, w - 40, 20));
             };
             _y += ch + 14;
+
+            // v9.3.0 A04：Hub 协助者 —— 提交 GitHub issue 链接 → 管理员审核 → 授予成就
+            {
+                var claim = _hubClaim;
+                var cst = claim is { ValueKind: JsonValueKind.Object } cv ? cv.Str("status", "") : "";
+                var showForm = _hubClaimLoaded && cst != "pending" && cst != "approved";
+                var hubH = showForm ? 136 : 104;
+                var hc = Card(PX, _y, w, hubH);
+                hc.Paint += (_, e) =>
+                {
+                    var p = ThemeManager.Pal; var g = e.Graphics;
+                    var okC = Color.FromArgb(110, 210, 170);
+                    Ui.Text(g, "Hub 协助者", Ui.F(10.5f, true), p.Text, new RectangleF(20, 12, 300, 22));
+                    Ui.Text(g, "在 MChub 的 GitHub 反馈一个 issue 并被标记完成 → 在这里提交 issue 链接，管理员审核通过后授予该成就。", Ui.F(8.6f), p.Muted, new RectangleF(20, 36, w - 40, 20));
+                    var cc = _hubClaim;
+                    string st; Color col;
+                    if (!_hubClaimLoaded) { st = "正在读取申请状态…"; col = p.Muted; }
+                    else if (cc is not { ValueKind: JsonValueKind.Object } c2) { st = "还没有提交过申请。"; col = p.Muted; }
+                    else if (c2.Str("status", "") == "approved") { st = "✓ 申请已通过，已授予「Hub 协助者」成就。"; col = okC; }
+                    else if (c2.Str("status", "") == "pending") { st = "⏳ 已提交申请，等待管理员审核：" + c2.Str("issueUrl", ""); col = p.Accent; }
+                    else { st = "上次申请被驳回" + (c2.Str("reviewNote", "").Length > 0 ? "：" + c2.Str("reviewNote", "") : "") + "；可修改链接后重新提交。"; col = p.Danger; }
+                    Ui.Text(g, st, Ui.F(8.8f), col, new RectangleF(20, 56, w - 40, 20));
+                };
+                if (showForm)
+                {
+                    var inUrl = new UiInput("粘贴 GitHub issue 链接，如 https://github.com/md3team/mchub/issues/1", 36, false, w - 40 - 110) { Location = new Point(20, 86), Size = new Size(w - 40 - 110, 36), Value = _hubIssueDraft };
+                    inUrl.ValueChanged += (_, _) => _hubIssueDraft = inUrl.Value ?? "";
+                    var submit = Btn("提交申请", UiKind.Primary, 36, "send");
+                    submit.Location = new Point(w - 20 - 100, 86);
+                    submit.Size = new Size(100, 36);
+                    submit.Enabled = !_hubBusy;
+                    submit.Click += async (_, _) =>
+                    {
+                        var url = _hubIssueDraft.Trim();
+                        if (url.Length < 12) { Toast("请先粘贴你的 GitHub issue 链接。", "warn"); return; }
+                        _hubBusy = true; submit.Enabled = false;
+                        try
+                        {
+                            await App.Api.SendAsync(HttpMethod.Post, "api/growth/hub-claim", new { issueUrl = url });
+                            Toast("已提交「Hub 协助者」申请，等待管理员审核。", "success");
+                            _hubBusy = false;
+                            await LoadHubClaimAsync();
+                        }
+                        catch (ApiException ex) { _hubBusy = false; submit.Enabled = true; Toast(ex.Message, "error"); }
+                        catch (Exception ex) { _hubBusy = false; submit.Enabled = true; Toast("提交失败：" + ex.Message, "error"); }
+                    };
+                    hc.Controls.Add(inUrl); hc.Controls.Add(submit);
+                }
+                _y += hubH + 14;
+            }
         }
 
         // 支持者权益

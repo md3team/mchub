@@ -709,3 +709,29 @@ public sealed class InviteCode
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+
+// ================= v9.3：Hub 协助者申请（A04） =================
+
+/// <summary>「Hub 协助者」成就申请：用户提交 MChub GitHub issue 链接，管理员审核通过后授予成就。</summary>
+public sealed class HubClaim
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid UserId { get; set; }
+
+    public string IssueUrl { get; set; } = string.Empty;
+
+    public string Note { get; set; } = string.Empty;
+
+    /// <summary>pending / approved / rejected。</summary>
+    public string Status { get; set; } = "pending";
+
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? ReviewedAt { get; set; }
+
+    public Guid? ReviewedByAdminId { get; set; }
+
+    public string? ReviewNote { get; set; }
+}

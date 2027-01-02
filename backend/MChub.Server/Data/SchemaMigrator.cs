@@ -46,6 +46,15 @@ public static class SchemaMigrator
             logger?.LogError(ex, "写入标语种子数据失败（已忽略，继续启动）。");
         }
 
+        try
+        {
+            TermSeeder.EnsureExtraTerms(db);
+        }
+        catch (Exception ex)
+        {
+            logger?.LogError(ex, "补充新标语失败（已忽略，继续启动）。");
+        }
+
         MigrateThemeToBlueWhite(db, logger);
     }
 
@@ -598,6 +607,22 @@ public static class SchemaMigrator
         )
         """,
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_InviteCodes_Code" ON "InviteCodes" ("Code")""",
+        // v9.3：Hub 协助者申请（A04）
+        """
+        CREATE TABLE IF NOT EXISTS "HubClaims" (
+            "Id" TEXT NOT NULL CONSTRAINT "PK_HubClaims" PRIMARY KEY,
+            "UserId" TEXT NOT NULL,
+            "IssueUrl" TEXT NOT NULL,
+            "Note" TEXT NOT NULL,
+            "Status" TEXT NOT NULL,
+            "CreatedAt" TEXT NOT NULL,
+            "ReviewedAt" TEXT NULL,
+            "ReviewedByAdminId" TEXT NULL,
+            "ReviewNote" TEXT NULL
+        )
+        """,
+        """CREATE INDEX IF NOT EXISTS "IX_HubClaims_UserId" ON "HubClaims" ("UserId")""",
+        """CREATE INDEX IF NOT EXISTS "IX_HubClaims_Status" ON "HubClaims" ("Status")""",
     };
 
     private static readonly string[] PostgresTables =
@@ -917,6 +942,23 @@ public static class SchemaMigrator
         )
         """,
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_InviteCodes_Code" ON "InviteCodes" ("Code")""",
+        // v9.3：Hub 协助者申请（A04）
+        """
+        CREATE TABLE IF NOT EXISTS "HubClaims" (
+            "Id" uuid NOT NULL,
+            "UserId" uuid NOT NULL,
+            "IssueUrl" character varying(300) NOT NULL,
+            "Note" character varying(200) NOT NULL,
+            "Status" character varying(16) NOT NULL,
+            "CreatedAt" timestamp with time zone NOT NULL,
+            "ReviewedAt" timestamp with time zone NULL,
+            "ReviewedByAdminId" uuid NULL,
+            "ReviewNote" character varying(200) NULL,
+            CONSTRAINT "PK_HubClaims" PRIMARY KEY ("Id")
+        )
+        """,
+        """CREATE INDEX IF NOT EXISTS "IX_HubClaims_UserId" ON "HubClaims" ("UserId")""",
+        """CREATE INDEX IF NOT EXISTS "IX_HubClaims_Status" ON "HubClaims" ("Status")""",
     };
 
     private static void MigrateSqlite(AppDbContext db, ILogger? logger)

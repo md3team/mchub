@@ -10,7 +10,7 @@ namespace MChub.App;
 /// <summary>原生桌面壳主窗口：自绘顶栏 + 左侧导航 + 页面宿主 + 启动闪屏 + Toast。</summary>
 public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
 {
-    public const string AppVersion = "v9.2.0";
+    public const string AppVersion = "v9.3.0";
 
     [DllImport("user32.dll")] private static extern bool ReleaseCapture();
     [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
@@ -545,6 +545,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
             "download/modpacks" => I18n.T("nav.modpacks"),
             "download/mods" => I18n.T("nav.mods"),
             "rooms" => I18n.T("nav.rooms"),
+            "hub" => I18n.T("nav.hub"),
             "channel/mail" => I18n.T("nav.mail"),
             "channel/forum" => I18n.T("nav.forum"),
             "channel/social" => "社交",
@@ -569,6 +570,7 @@ public sealed class MainForm : Form, IWindowHost, IPageHost, IMessageFilter
             "download/modpacks" => new StorePage(this, "modpack"),
             "download/mods" => new StorePage(this, "mods"),
             "rooms" => new RoomsPage(this),
+            "hub" => new FriendsPage(this, hub: true),
             "channel/mail" => new MailPage(this),
             "channel/forum" => new ForumPage(this),
             "channel/friends" => new FriendsPage(this),

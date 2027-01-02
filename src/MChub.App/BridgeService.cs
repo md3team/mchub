@@ -1637,6 +1637,19 @@ public sealed class BridgeService : IDisposable
                 JavaPath = java.Path,
             };
 
+            // v9.3.0 A07：首次启动默认游戏语言为简体中文（仅当 options.txt 缺少 lang 项时追加，不覆盖已有设置）
+            try
+            {
+                var optionsFile = Path.Combine(instanceDir, "options.txt");
+                var lines = File.Exists(optionsFile) ? new List<string>(File.ReadAllLines(optionsFile)) : new List<string>();
+                if (!lines.Any(l => l.StartsWith("lang:", StringComparison.OrdinalIgnoreCase)))
+                {
+                    lines.Add("lang:zh_cn");
+                    File.WriteAllLines(optionsFile, lines);
+                }
+            }
+            catch { }
+
             var logPath = Path.Combine(paths.Logs, $"mchub-{versionId}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
             _gameLogTimer?.Dispose();
             _gameLogTimer = new System.Threading.Timer(_ => DrainGameLogs(), null, 200, 200);

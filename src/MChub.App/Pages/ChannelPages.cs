@@ -35,10 +35,10 @@ public abstract class PlaceholderChannelPage : PageBase
     }
 }
 
-/// <summary>贴吧：占位（v8.0.0 P0 仅预留入口，P2 实现）。</summary>
+/// <summary>贴子广场（原贴吧）：占位（v8.0.0 P0 仅预留入口，P2 实现）。</summary>
 public sealed class ForumPage : PlaceholderChannelPage
 {
-    public ForumPage(IPageHost host) : base(host, "MCHUB · 贴吧", "贴吧", "玩家交流、经验分享与问答的社区版块，即将上线。", "edit") { }
+    public ForumPage(IPageHost host) : base(host, "MCHUB · 贴子广场", "贴子广场", "玩家交流、经验分享与问答的社区版块，即将上线。", "edit") { }
 }
 
 /// <summary>交友广场（旧入口）：转到社交页的群组。</summary>

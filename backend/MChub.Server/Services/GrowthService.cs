@@ -185,9 +185,9 @@ public static class GrowthService
     [
         new("hub_guardian", "Hub 守护者", "累积登录 30 天（MChub 在运行就算）", null, false, 30, "active_days"),
         new("rising_star", "渐入佳境", "Hub 等级达到 10 级", null, false, 10, "level"),
-        new("friend_power", "朋友就是力量", "拥有 10 个好友", null, false, 10, "friends"),
+        new("friend_power", "高朋满座", "拥有 10 个好友", null, false, 10, "friends"),
         new("social_master", "社交达人", "与好友互发 100 条消息", "你的实力有我们认可了", false, 100, "chat_sent"),
-        new("superman", "超人", "加 100 个好友", "厉害了", false, 100, "friends"),
+        new("hub_helper", "Hub 协助者", "在 MChub 的 GitHub 反馈一个 issue 并被标记完成（提交 issue 链接，管理员审核后授予）", null, false, 1, "manual"),
         new("big_star", "大明星", "超过 200 条不同人的好友申请", "出名也有烦心", false, 200, "friend_requests"),
         new("idle_master", "俺可真闲", "在任意界面连点 100 下鼠标 / 任意键", null, false, 100, "click"),
         new("new_world", "新大陆", "打开游戏内叠加界面", null, false, 1, "overlay"),
@@ -211,6 +211,12 @@ public static class GrowthService
         {
             if (unlocked.ContainsKey(def.Key))
             {
+                continue;
+            }
+
+            if (def.Metric == "manual")
+            {
+                // 管理员/人工授予类成就（如 hub_helper），不参与自动评估。
                 continue;
             }
 
@@ -244,6 +250,34 @@ public static class GrowthService
         }
 
         return newOnes;
+    }
+
+    /// <summary>人工授予类成就（如 hub_helper）：直接写入解锁记录并发送站内通知；已解锁返回 false。</summary>
+    public static async Task<bool> GrantManualAsync(AppDbContext db, User user, string key, DateTimeOffset now)
+    {
+        var def = Defs.FirstOrDefault(d => d.Key == key);
+        if (def is null)
+        {
+            return false;
+        }
+
+        var exists = await db.UserAchievements.AsNoTracking().AnyAsync(a => a.UserId == user.Id && a.Key == key);
+        if (exists)
+        {
+            return false;
+        }
+
+        db.UserAchievements.Add(new UserAchievement { UserId = user.Id, Key = key, UnlockedAt = now });
+        db.AppNotifications.Add(new AppNotification
+        {
+            UserId = user.Id,
+            Type = "achievement",
+            Title = $"成就解锁：{def.Name}",
+            Body = $"你解锁了成就「{def.Name}」——{def.Description}。",
+            RelatedId = def.Key,
+            CreatedAt = now,
+        });
+        return true;
     }
 
     private static async Task<int> MetricAsync(AppDbContext db, User user, string metric, DateTimeOffset now)

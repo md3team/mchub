@@ -22,52 +22,40 @@ public static class AvatarPainter
         }
     }
 
-    /// <summary>默认离线像素头像：按离线用户名稳定生成（同一用户名永远同一张脸）。</summary>
+    /// <summary>默认离线像素头像：史蒂夫（Steve）固定 8×8 像素脸（v9.3.0 A06；不再按用户名随机）。</summary>
     public static void DrawOfflineFace(Graphics g, RectangleF rect, string? username)
     {
-        var name = string.IsNullOrWhiteSpace(username) ? "Player" : username.Trim();
-        var h = Hash(name.ToLowerInvariant());
-        var skin = (uint)((h >> 3) & 31) switch
-        {
-            0 => "#c99a6b", 1 => "#e8b98f", 2 => "#b07a52", 3 => "#f1c9a5", 4 => "#9a6b45",
-            5 => "#d8a37e", 6 => "#edc6a9", 7 => "#a97c58", 8 => "#d9b08c", 9 => "#c08a5e",
-            _ => "#c99a6b",
-        };
-        var hair = (uint)(h & 7) switch
-        {
-            0 => "#3b2a1c", 1 => "#5b3a1f", 2 => "#8a5a2b", 3 => "#2c2c34", 4 => "#b98a3d",
-            5 => "#a33b2b", 6 => "#4a5a2e", 7 => "#d8c27a", _ => "#3b2a1c",
-        };
-        var eye = "#3d4a9c";
-        var mouth = "#8a5a4c";
-
-        var rows = new[]
-        {
-            (uint)(h >> 8) & 3, (uint)(h >> 10) & 3, (uint)(h >> 12) & 3, (uint)(h >> 14) & 3,
-            (uint)(h >> 16) & 3, (uint)(h >> 18) & 3, (uint)(h >> 20) & 7, (uint)(h >> 23) & 1,
-        };
+        var hair = "#3b2416";
+        var hairDark = "#2a1a10";
+        var skin = "#b6865f";
+        var skinLight = "#c79a76";
+        var eyeWhite = "#f2f2f2";
+        var iris = "#4a3d8f";
+        var nose = "#8a5c3d";
+        var mouth = "#6b4630";
 
         float cw = rect.Width / 8f, ch = rect.Height / 8f;
         using var sb = new SolidBrush(ColorTranslator.FromHtml(skin));
-        using var hb = new SolidBrush(ColorTranslator.FromHtml(hair));
-        using var eb = new SolidBrush(ColorTranslator.FromHtml(eye));
-        using var mb = new SolidBrush(ColorTranslator.FromHtml(mouth));
         g.FillRectangle(sb, rect);
+        void Px(int x, int y, string c)
+        {
+            using var b = new SolidBrush(ColorTranslator.FromHtml(c));
+            g.FillRectangle(b, rect.X + cw * x, rect.Y + ch * y, cw + 0.5f, ch + 0.5f);
+        }
 
-        // 头发：前 2 行 + 顶部两侧（按用户名变化刘海形状）
-        g.FillRectangle(hb, rect.X, rect.Y, rect.Width, ch * 2);
-        var fringeLeft = 1 + (int)((h >> 26) & 1);
-        var fringeRight = 1 + (int)((h >> 27) & 1);
-        g.FillRectangle(hb, rect.X, rect.Y + ch * 2, cw * fringeLeft, ch);
-        g.FillRectangle(hb, rect.X + rect.Width - cw * fringeRight, rect.Y + ch * 2, cw * fringeRight, ch);
-
-        // 眼睛：3/4 行
-        g.FillRectangle(eb, rect.X + cw * 1, rect.Y + ch * 3, cw, ch);
-        g.FillRectangle(eb, rect.X + cw * 5, rect.Y + ch * 3, cw * 2, ch);
-        // 鼻子/嘴
-        g.FillRectangle(mb, rect.X + cw * 3, rect.Y + ch * 5, cw * 2, ch);
-        if ((h & 1) == 0) g.FillRectangle(mb, rect.X + cw * 2, rect.Y + ch * 6, cw * 4, ch * 0.6f);
-        else { g.FillRectangle(mb, rect.X + cw * 2, rect.Y + ch * 6, cw, ch * 0.6f); g.FillRectangle(mb, rect.X + cw * 5, rect.Y + ch * 6, cw, ch * 0.6f); }
+        // 头发：顶部两行 + 两侧鬓角
+        for (var x = 0; x < 8; x++) { Px(x, 0, hair); Px(x, 1, hair); }
+        Px(0, 2, hair); Px(1, 2, hair); Px(6, 2, hair); Px(7, 2, hair);
+        Px(0, 3, hairDark); Px(7, 3, hairDark);
+        Px(0, 4, hairDark); Px(7, 4, hairDark);
+        Px(2, 2, skinLight); Px(5, 2, skinLight);
+        // 眼睛：白 + 蓝紫瞳
+        Px(1, 3, eyeWhite); Px(2, 3, iris); Px(5, 3, eyeWhite); Px(6, 3, iris);
+        // 鼻子
+        Px(3, 4, nose); Px(4, 4, nose);
+        // 胡须 / 嘴
+        Px(2, 5, mouth); Px(3, 5, mouth); Px(4, 5, mouth); Px(5, 5, mouth);
+        Px(2, 6, hairDark); Px(5, 6, hairDark);
     }
 
     /// <summary>离线头像：优先本机上传图片 → 服务器缓存的图片 → 随机默认像素脸。</summary>

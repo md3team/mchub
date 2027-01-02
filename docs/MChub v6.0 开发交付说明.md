@@ -457,3 +457,38 @@ et11.0-windows WinForms，ProjectReference MChub.Core；输出 MChub.exe，自�
 - 服务端：`publish-linux` → `mchub-v92.tar`（135,257,088 bytes）→ `_setup/deploy-v92.ps1` 部署 `/opt/mchub`；health=200、root=200、legal=200、内部页面 200；监听 8099 / 8100 / 8101。
 - GitHub：`test` 分支提交 `fb5091b`，标签 `v9.2.0`，Release <https://github.com/md3team/mchub/releases/tag/v9.2.0>；资产 `MChub.v9.2.0.exe`（115,695,722 bytes）、`MChub.v5.0.pdf`、`MChub.v5.4.pdf`；Release 说明与 commit message 已核对不含内部后台字样。
 - 联调产生的测试数据：管理员在内部后台生成 4 枚测试邀请码（3 枚已使用/已作废，1 枚 UI 注册用已使用）；线上新增用户 `inv712932`（API 联调）与 `invui183931`（客户端 UI 联调），邀请码测试记录保留用于核对。
+
+## 22. v9.3.0（2027-01-02）：三期 A-S1 收尾 —— 本体 P0 小修 10 条（A01–A10）
+
+### 22.1 需求
+用户 2027-01-02 确认三期文档（《MChub 三期需求整理与排序》第四版）A 线 P0（A-S1）10 条小修并开始实施：A01 8/14「MD3 成立」纪念标语；A02 成就调整（朋友就是力量 → 高朋满座、删除「超人」、莫欺少年穷 → 你的世界（条件不变：启动 300 次 Minecraft，无小字））；A04 新增「Hub 协助者」成就（在 MChub 的 GitHub 反馈 issue 并被标记完成 → 提交 issue 链接 → 管理员审核 → 授予）；A05 去掉启动页底部状态栏，启动按钮改为画布右下方浮动（版本胶囊上方）；A06 离线默认头像由随机像素脸改为史蒂夫；A07 游戏内语言默认简体中文；A08「贴吧」改名「贴子广场」；A09 侧栏新增「hub 广场」入口直达交友广场大群；A10 原版游戏页新增「快速安装」按钮（打开 MC 百科模组页，后续再支持一键安装）。
+
+### 22.2 后端
+- `Data/Entities.cs`：新增 `HubClaim`（Id、UserId、IssueUrl、Note、Status=pending|approved|rejected、CreatedAt、ReviewedAt?、ReviewedByAdminId?、ReviewNote?）；`Data/AppDbContext.cs` 新增 `HubClaims` 及索引；`SchemaMigrator` 的 SQLite / PostgreSQL 迁移同步建表。
+- `Data/TermSeeder.cs`：新增 `EnsureExtraTerms(db)`（按 Text 幂等补种，老库也能补上）—— 8 月 14 日节日标语「你知道么？今天 MD3 成立啦！！」（festival / 节日名「MD3纪念日」）。
+- `Services/LunarCalendar.cs`：公历节日表加入 `(8, 14, "MD3纪念日")` 并设置优先级，`/api/terms/random?category=auto` 在 8/14 会命中该标语。
+- `Services/GrowthService.cs`：`friend_power` 显示名改「高朋满座」；移除 `superman`（超人）；新增 `hub_helper`（「Hub 协助者」，`metric = "manual"`，不参与自动评估，仅 `GrantManualAsync` 授予）。
+- 新 `Endpoints/HubClaimEndpoints.cs`：
+  - `GET /api/growth/hub-claim`：返回当前用户最近一条申请；`POST /api/growth/hub-claim`（`issueUrl`、`note` 可选）：要求 `github.com` 且路径含 `/issues/`（否则 400）；已是 approved / 有 pending → 409；被驳回可修改后重新提交；提交成功 200 `{ok, claim}`。
+  - `GET /api/admin/hub-claims`（管理员）：列表（含用户名、昵称、UID、issue 链接、状态、审核人、审核备注）。
+  - `POST /api/admin/hub-claims/{id}/review`：`action = approve|reject`、`note ≤ 200`；approve → `GrowthService.GrantManualAsync(…, "hub_helper")` 并写审计 `hub-claim.approve`；reject → 站内通知「「Hub 协助者」申请未通过」（含原因）+ 审计 `hub-claim.reject`；非 pending → 409。
+- `Program.cs`：`app.MapHubClaimEndpoints()`。
+
+### 22.3 管理站
+- `admin/index.html` 侧栏新增「🏅 Hub 协助者」；`admin.js` 新增 `renderHubClaims`（申请列表、状态、issue 链接、通过/驳回弹窗、驳回原因经站内通知告知用户）。
+
+### 22.4 客户端（v9.3.0）
+- `Pages/StartPage.cs`：删除整条底栏（离线头像 / 账号按钮 / 账号标签 / 启动提示），画布区加高；「启动游戏」按钮改为浮动在画布右下角（版本胶囊上方），随游戏状态更新文案与图标。
+- `AvatarPainter.cs`：离线默认头像改为固定史蒂夫像素脸（棕发、肤色、蓝眼、胡须）；设置 → Minecraft 账号等处的离线头像随之生效。
+- `BridgeService.cs`（`LaunchGameAsync`）：启动前若 `options.txt` 不存在或无 `lang:` 行 → 追加 `lang:zh_cn`；已有设置不覆盖。
+- `Pages/ChannelPages.cs` + `zh-CN.json`：贴吧 → 贴子广场（`nav.forum`、`channel.forumSub`）。
+- `Pages/FriendsPage.cs`：新增 `FriendsPage(host, hub: true)` 与 `OpenHubAsync()`（自动切到「群组」并打开交友广场大群详情）；`ShellParts.cs` 侧栏在「联机房间」后新增「hub 广场」；`MainForm.cs` 路由 `hub` 与面包屑；`zh-CN.json` 新增 `nav.hub = "hub 广场"`。
+- `Pages/VanillaPage.cs`：头部工具行新增「快速安装」按钮 → 打开 `https://www.mcmod.cn/class/`（MC 百科）。
+- `Pages/ProfilePage.cs`：成长卡后新增「Hub 协助者」卡（未提交 / 审核中 / 已通过 / 已驳回 + 原因；粘贴 issue 链接提交或重新提交）。
+- 版本号更新为 v9.3.0（`MainForm.AppVersion`、`ShellParts`、`wwwroot/js/core.js`）。
+
+### 22.5 验证
+- 后端 `dotnet build` 0 错误；`dotnet test` 96 通过。
+- 本地独立库 API 冒烟（`_setup/v93-api-test.py`，28 项全过）：成就 12 项、含「高朋满座」「Hub 协助者」、无「超人」；非管理员访问审核接口 403；非法 issue 链接 400；提交 → 列表 → 通过 → 成就解锁 + 站内通知；重复提交 409；驳回 → 通知 + 原因 → 可重新提交；重复审核 409；8/14 标语存在。
+- 线上部署 `189.24.77.6`：8099 / 8100 / 8101 正常监听；管理接口返回 200；admin.js 含 Hub 协助者审核页；标语 20 条含 MD3 纪念标语。
+- 客户端发布 v9.3.0（`MChub v9.3.0.exe`，115,708,010 B；归档 `D:\Users\LHJ20\Desktop\MChub\`）；实机截图核对：启动页无底栏、启动按钮右下浮动、侧栏含「hub 广场 / 贴子广场」、设置 → Minecraft 账号离线头像为史蒂夫、原版游戏页「快速安装」按钮存在、hub 广场直达交友广场大群。

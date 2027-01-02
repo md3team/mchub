@@ -24,11 +24,19 @@ public sealed class FriendsPage : PageBase
     private string _groupMsgDraft = "";
     private string _gName = "", _gDesc = "";
     private bool _gPublic = true;
+    private readonly bool _hub;
 
-    public FriendsPage(IPageHost host) : base(host) { }
+    public FriendsPage(IPageHost host, bool hub = false) : base(host) { _hub = hub; }
 
     public override void OnShow(object? arg)
     {
+        if (_hub)
+        {
+            _tab = "groups"; _groupView = "mine"; _groupDetail = null; _groupId = ""; _groupsLoaded = false;
+            Rebuild();
+            _ = OpenHubAsync();
+            return;
+        }
         if (arg is string s)
         {
             if (s == "groups" || s == "plaza") { _tab = "groups"; }
@@ -262,6 +270,25 @@ public sealed class FriendsPage : PageBase
     }
 
     // ======================= 群组（v8.0.0） =======================
+
+    /// <summary>v9.3.0 A09：hub 广场直达交友广场大群（自动进入群详情）。</summary>
+    private async Task OpenHubAsync()
+    {
+        try
+        {
+            await RefreshGroupsAsync();
+            foreach (var g in _groups)
+            {
+                if (!g.Bool("isPlaza")) continue;
+                var id = g.Str("id", "");
+                if (id.Length == 0) continue;
+                _groupView = "mine"; _groupId = id; _groupDetail = null;
+                await LoadGroupDetailAsync(true);
+                break;
+            }
+        }
+        catch { }
+    }
 
     private async Task RefreshGroupsAsync()
     {

@@ -36,6 +36,7 @@ public static class TermSeeder
         Add("给二傻子买两个瓜子去", "festival", "愚人节");
         Add("国庆快乐", "festival", "国庆");
         Add("童真是世界给我们的第二份礼物。", "festival", "六一");
+        Add("你知道么？今天 MD3 成立啦！！", "festival", "MD3纪念日", 2);
 
         // 日常标语（契约中的 7 条 + 补充 4 条，共 11 条）
         Add("核电站，轻而易举", "daily");
@@ -52,5 +53,42 @@ public static class TermSeeder
 
         db.Terms.AddRange(terms);
         db.SaveChanges();
+    }
+
+    /// <summary>已存在的库补充后加的种子标语（按文本判重，幂等）。</summary>
+    public static void EnsureExtraTerms(AppDbContext db)
+    {
+        var extra = new (string Text, string Category, string FestivalName, int Weight)[]
+        {
+            ("你知道么？今天 MD3 成立啦！！", "festival", "MD3纪念日", 2),
+        };
+
+        var texts = db.Terms.AsNoTracking().Select(t => t.Text).ToList();
+        var now = DateTimeOffset.UtcNow;
+        var added = false;
+        foreach (var (text, category, festival, weight) in extra)
+        {
+            if (texts.Contains(text))
+            {
+                continue;
+            }
+
+            db.Terms.Add(new Term
+            {
+                Text = text,
+                Category = category,
+                FestivalName = festival,
+                Weight = weight,
+                Active = true,
+                Official = true,
+                CreatedAt = now,
+            });
+            added = true;
+        }
+
+        if (added)
+        {
+            db.SaveChanges();
+        }
     }
 }

@@ -42,6 +42,7 @@
     invites: { title: '邀请码', render: renderInvites },
     announcements: { title: '系统公告', render: renderAnnouncements },
     discipline: { title: '处罚与合规', render: renderDiscipline },
+    hubclaims: { title: 'Hub 协助者审核', render: renderHubClaims },
   };
 
   // ------------------------------------------------ 基础
@@ -908,6 +909,51 @@
           await api('/api/admin/invite-codes/' + c.id + '/revoke', { method: 'POST', body: { reason: r.reason.trim() } });
           toast('已作废');
           renderInvites();
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  // ================================================ Hub 协助者审核（v9.3.0 A04）
+
+  async function renderHubClaims() {
+    const data = await api('/api/admin/hub-claims');
+    const ST = { pending: ['待审核', 'warn'], approved: ['已通过', 'ok'], rejected: ['已驳回', 'danger'] };
+    const rows = data.items.map((c) => {
+      const st = ST[c.status] || [c.status, 'gray'];
+      return `<tr>
+        <td><b>${esc(c.nickname || c.username)}</b><br><span class="muted">#${c.uid} @${esc(c.username)}</span></td>
+        <td><a href="${esc(c.issueUrl)}" target="_blank" rel="noopener" style="word-break:break-all">${esc(c.issueUrl)}</a><br><span class="muted">${fmt(c.createdAt)}</span></td>
+        <td>${esc(c.note || '—')}</td>
+        <td>${badge(st[0], st[1])}${c.reviewNote ? '<br><span class="muted">' + esc(c.reviewNote) + '</span>' : ''}${c.reviewerName ? '<br><span class="muted">' + esc(c.reviewerName) + ' · ' + fmt(c.reviewedAt) + '</span>' : ''}</td>
+        <td>${c.status === 'pending' ? `<button class="btn small primary" data-hub-ok="${esc(c.id)}">通过</button> <button class="btn small danger" data-hub-no="${esc(c.id)}">驳回…</button>` : '<span class="muted">—</span>'}</td>
+      </tr>`;
+    }).join('');
+    $('#content').innerHTML = `<div class="card">
+      <div class="toolbar"><span class="muted">用户在 MChub GitHub 反馈 issue 并被标记完成后，在个人主页提交 issue 链接；在此审核通过后自动授予「Hub 协助者」成就并发送站内通知。</span><span class="grow"></span><button class="btn ghost" id="hubRefresh">刷新</button></div>
+      <div class="table-wrap"><table><thead><tr><th>申请人</th><th>Issue 链接 / 提交时间</th><th>备注</th><th>状态 / 审核</th><th>操作</th></tr></thead><tbody>${rows || '<tr><td colspan="5"><div class="empty">还没有申请</div></td></tr>'}</tbody></table></div>
+      <div class="notice" style="margin-top:12px">通过后立即授予「Hub 协助者」成就（成就编号 hub_helper）并发送站内通知；驳回时可选填原因，用户可修改链接后重新提交。</div>
+    </div>`;
+    $('#hubRefresh').onclick = () => renderHubClaims().catch((e) => toast(e.message, true));
+    $$('[data-hub-ok]').forEach((b) => {
+      b.onclick = async () => {
+        const r = await ask('通过「Hub 协助者」申请', `<div class="notice">通过后将立即授予该用户「Hub 协助者」成就并发送站内通知。</div><label>审核备注（选填，≤200 字）<input name="note" maxlength="200" /></label>`, { okText: '确认通过' });
+        if (!r) return;
+        try {
+          await api('/api/admin/hub-claims/' + b.dataset.hubOk + '/review', { method: 'POST', body: { action: 'approve', note: r.note || '' } });
+          toast('已通过并授予成就');
+          renderHubClaims();
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+    $$('[data-hub-no]').forEach((b) => {
+      b.onclick = async () => {
+        const r = await ask('驳回「Hub 协助者」申请', `<label>驳回原因（选填，会通过站内通知告知用户）<textarea name="note" maxlength="200"></textarea></label>`, { danger: true, okText: '确认驳回' });
+        if (!r) return;
+        try {
+          await api('/api/admin/hub-claims/' + b.dataset.hubNo + '/review', { method: 'POST', body: { action: 'reject', note: r.note || '' } });
+          toast('已驳回');
+          renderHubClaims();
         } catch (e) { toast(e.message, true); }
       };
     });

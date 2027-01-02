@@ -125,8 +125,7 @@ public sealed class StartPage : PageBase
         var h = Math.Max(560, ClientSize.Height);
         var px = 28;
         var cw = Math.Max(600, w - px * 2);
-        var bottomH = 84;
-        var ch = Math.Max(300, h - 18 - bottomH - 8);
+        var ch = Math.Max(300, h - 10 - 8);
         _y = 10;
 
         var dash = new DashPanel { DashColor = ThemeManager.Pal.Border };
@@ -134,33 +133,6 @@ public sealed class StartPage : PageBase
         _canvas = new WidgetCanvas(Host) { Dock = DockStyle.Fill };
         _canvas.AddWidgetRequested += ShowAddWidgetMenu;
         dash.Controls.Add(_canvas);
-
-        // ---- bottom row ----
-        var by = 10 + ch + 12;
-        _avatar = new AvatarView(App.OfflineUsername, 44);
-        _avatar.Click += (_, _) => ShowAccountMenu();
-        _avatar.Cursor = Cursors.Hand;
-        Add(_avatar, px + 2, by + 8, 44, 44);
-
-        _accBtn = new UiButton("", "", UiKind.Ghost, 40);
-        _accBtn.GlyphSize = 12;
-        _accBtn.Click += (_, _) => ShowAccountMenu();
-        Add(_accBtn, px + 54, by + 10, 200, 40);
-
-        _accChip = new Label
-        {
-            AutoSize = true, Font = Ui.F(8.4f, true), ForeColor = Accent, BackColor = ThemeManager.Pal.CardAlt,
-            Padding = new Padding(9, 4, 9, 4), UseMnemonic = false, Cursor = Cursors.Hand,
-        };
-        _accChip.Click += (_, _) => ShowAccountMenu();
-        Controls.Add(_accChip);
-
-        _launchHint = new Label
-        {
-            AutoSize = false, UseMnemonic = false, TextAlign = ContentAlignment.MiddleRight,
-            Font = Ui.F(8.8f), ForeColor = Muted, BackColor = Color.Transparent,
-        };
-        Add(_launchHint, w - px - 196 - 12 - 440, by + 13, 440, 22);
 
         var stageBottom = 10 + ch;
         _verBtn = new UiButton("", "folder", UiKind.Secondary, 36);
@@ -177,7 +149,8 @@ public sealed class StartPage : PageBase
         _launchBtn = new UiButton("", "play", UiKind.Primary, 52);
         _launchBtn.Font = Ui.F(12f, true);
         _launchBtn.Click += async (_, _) => await LaunchClickAsync();
-        Add(_launchBtn, w - px - 196, by + 8, 196, 52);
+        Add(_launchBtn, px + cw - 10 - 196, stageBottom - 90 - 10 - 52, 196, 52);
+        _launchBtn.BringToFront();
 
         UpdateAccountBlock();
         UpdateVersionBlock();
@@ -251,19 +224,8 @@ public sealed class StartPage : PageBase
         _launchBtn.Enabled = enabled;
         _launchBtn.Measure();
         _launchBtn.Width = Math.Max(170, _launchBtn.Width);
-        _launchBtn.Left = ClientSize.Width - 28 - _launchBtn.Width;
+        _launchBtn.Left = ClientSize.Width - 28 - 10 - _launchBtn.Width;
         _launchBtn.Invalidate();
-
-        if (_launchHint is not null)
-        {
-            string hint = "";
-            if (App.GameStarting) hint = string.IsNullOrEmpty(App.LaunchMessage) ? T("start.launching") : App.LaunchMessage;
-            else if (App.GameRunning && !string.IsNullOrWhiteSpace(App.RunningVersion)) hint = T("start.gameRunningHint", ("version", App.RunningVersion!));
-            else if (App.GameStopping) hint = T("start.stopping");
-            else if (!hasVersion && App.VersionsLoaded) hint = T("start.pickVersionHint");
-            _launchHint.Text = hint;
-            _launchHint.Left = ClientSize.Width - 28 - _launchBtn.Width - 12 - 440;
-        }
     }
 
     // ------------------------------------------------------------------ menus
